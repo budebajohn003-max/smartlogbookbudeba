@@ -117,15 +117,21 @@ export async function loginUser({ email, password }) {
     password,
   });
   if (error) return { data: null, error: error.message };
+
   const profile = await getCurrentUser();
   if (profile) return { data: profile, error: null };
+
+  // Fallback when a profile row is missing; keep return shape consistent.
   return {
-    id: data.user.id,
-    fullname: data.user.user_metadata?.full_name || data.user.email || 'User',
-    regno: data.user.user_metadata?.registration_number || '',
-    email: data.user.email || '',
-    role: 'student',
-    createdAt: data.user.created_at || null,
+    data: {
+      id: data.user.id,
+      fullname: data.user.user_metadata?.full_name || data.user.email || 'User',
+      regno: data.user.user_metadata?.registration_number || '',
+      email: data.user.email || '',
+      role: 'student',
+      createdAt: data.user.created_at || null,
+    },
+    error: null,
   };
 }
 
