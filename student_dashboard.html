@@ -1,76 +1,64 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Dashboard</title>
-    <!-- Tunatumia Font Awesome kwa ajili ya ikoni (Icons) -->
+    <meta name="description" content="Student dashboard for Smart Logbook System.">
+    <title>Student Dashboard | Smart Logbook</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
     <div class="dashboard-container">
-        <!-- SIDEBAR (Menyu ya Pembeni) -->
         <aside class="sidebar">
             <div class="logo">
-                <h2><i class="fa-solid fa-graduation-cap"></i> Chuo Portal</h2>
+                <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
             </div>
-            
-            <nav class="nav-menu">
-                <a href="student_dashboard.html" class="nav-item active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
-                <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-book-open"></i> My Logbook</a>
-                <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Logbook</a>
-                <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-signal"></i> My Status</a>
-                <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Reports</a>
-                <a href="review.html" class="nav-item"><i class="fa-solid fa-user-gear"></i> Profile</a>
+            <nav class="nav-menu" aria-label="Student navigation">
+                <a href="student_dashboard.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Dashboard</a>
+                <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
+                <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
+                <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+                <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Reports</a>
             </nav>
-
             <div class="sidebar-footer">
-                <a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                <a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a>
             </div>
         </aside>
 
-        <!-- MAIN CONTENT (Eneo la Maudhui) -->
         <main class="main-content">
-            <!-- Top Header -->
             <header class="top-header">
-                <div class="search-bar">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" placeholder="Tafuta hapa...">
+                <div>
+                    <h1>Student Dashboard</h1>
+                    <p>Track your practical training logbooks and review progress.</p>
                 </div>
                 <div class="user-profile">
-                    <span class="user-name">Juma Hamisi</span>
-                    <div class="avatar">JH</div>
+                    <div class="user-meta">
+                        <span class="user-name" data-user-name>Student</span>
+                        <span class="user-role" data-user-role>student</span>
+                    </div>
+                    <div class="avatar" data-user-avatar aria-hidden="true">ST</div>
                 </div>
             </header>
 
-            <!-- Dashboard Body -->
             <section class="content-body">
-                <h1>WELCOME TO, STUDENT DASH!</h1>
-                <p>Hapa ni muonekano wa haraka wa maendeleo yako leo.</p>
+                <div class="page-intro">
+                    <h2>Overview</h2>
+                    <p>Your latest logbook activity and approval status.</p>
+                </div>
 
-                <!-- Kadi za Takwimu (Manoo ya Mfano) -->
-                <div class="stats-cards">
-                    <div class="card">
-                        <i class="fa-solid fa-book-bookmark text-blue"></i>
-                        <h3>12</h3>
-                        <p>Logbooks Zilizojazwa</p>
-                    </div>
-                    <div class="card">
-                        <i class="fa-solid fa-check-double text-green"></i>
-                        <h3>Imethibitishwa</h3>
-                        <p>Status ya Logbook</p>
-                    </div>
-                    <div class="card">
-                        <i class="fa-solid fa-clock text-orange"></i>
-                        <h3>85%</h3>
-                        <p>Mahudhurio</p>
-                    </div>
+                <div id="student-stats" class="stats-cards" aria-live="polite">
+                    <div class="card loading-block">Loading your stats…</div>
+                </div>
+
+                <div id="student-recent" style="margin-top: 24px;" aria-live="polite">
+                    <div class="panel"><div class="loading-block">Loading recent logbooks…</div></div>
                 </div>
             </section>
         </main>
     </div>
+
+    <noscript><p class="noscript-note">JavaScript is required to load dashboard data.</p></noscript>
     <script type="module" src="./dashboard.js"></script>
 </body>
 </html>

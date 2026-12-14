@@ -3,60 +3,121 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Logbook Status</title>
+  <meta name="description" content="Track the review status of your logbook entries.">
+  <title>My Status | Smart Logbook</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    .status-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 20px 0; }
-    .status-card, .status-panel { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-    .status-card strong { font-size: 1.8rem; display: block; }
-    .status-table { width: 100%; border-collapse: collapse; }
-    .status-table th, .status-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-    .status-badge { border-radius: 999px; padding: 4px 9px; font-size: .85rem; font-weight: 600; }
-    .Pending { background: #fef3c7; color: #92400e; }
-    .Approved { background: #dcfce7; color: #166534; }
-    .Rejected { background: #fee2e2; color: #991b1b; }
-    .empty-status { color: #64748b; }
+    .status-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .status-card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,.06); border: 1px solid #e5e7eb; }
+    .status-card span { color: #64748b; font-size: 0.9rem; }
+    .status-card strong { font-size: 1.9rem; display: block; color: #0f172a; margin-top: 6px; }
+    .filters { margin-bottom: 16px; display:flex; gap:10px; flex-wrap:wrap; }
+    .filter-btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; font-weight: 600; }
+    .filter-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
   </style>
 </head>
 <body>
   <div class="dashboard-container">
     <aside class="sidebar">
-      <div class="logo"><h2><i class="fa-solid fa-graduation-cap"></i> Chuo Portal</h2></div>
-      <nav class="nav-menu">
-        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
-        <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open"></i> My Logbook</a>
-        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Logbook</a>
-        <a href="my_status.html" class="nav-item active"><i class="fa-solid fa-signal"></i> My Status</a>
-        <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Reports</a>
+      <div class="logo"><h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2></div>
+      <nav class="nav-menu" aria-label="Student navigation">
+        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Dashboard</a>
+        <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
+        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
+        <a href="my_status.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+        <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Reports</a>
       </nav>
-      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></div>
+      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a></div>
     </aside>
     <main class="main-content">
-      <header class="top-header"><div><h1>My Logbook Status</h1><p>Track review decisions for your logbook entries.</p></div></header>
+      <header class="top-header">
+        <div><h1>My Logbook Status</h1><p>Track review decisions and feedback for your submissions.</p></div>
+        <div class="user-profile"><div class="user-meta"><span class="user-name" data-user-name>Student</span><span class="user-role" data-user-role>student</span></div><div class="avatar" data-user-avatar>ST</div></div>
+      </header>
       <section class="content-body">
-        <div id="summary" class="status-summary"></div>
-        <div class="status-panel"><div id="status-list" aria-live="polite">Loading your status…</div></div>
+        <div id="summary" class="status-summary" aria-live="polite">
+          <div class="status-card"><span>Loading…</span><strong>—</strong></div>
+        </div>
+
+        <div class="filters" aria-label="Status filters">
+          <button class="filter-btn active" data-filter="all" type="button">All</button>
+          <button class="filter-btn" data-filter="Pending" type="button">Pending</button>
+          <button class="filter-btn" data-filter="Approved" type="button">Approved</button>
+          <button class="filter-btn" data-filter="Rejected" type="button">Rejected</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h3>Status details</h3><a href="my_logbooks.html">Open full logbooks</a></div>
+          <div id="status-list" class="table-wrap" aria-live="polite"><div class="loading-block">Loading your status…</div></div>
+        </div>
       </section>
     </main>
   </div>
   <script type="module">
-    import { getCurrentUser, getMyLogbooks, logoutUser } from './logbook_service.js';
+    import { getCurrentUser, getMyLogbooks, logoutUser, getHomePageForRole, escapeHtml, formatDate, getInitials } from './logbook_service.js';
+
     const user = await getCurrentUser();
-    if (!user || user.role !== 'student') {
-      window.location.replace(!user ? 'index.html' : user.role === 'admin' ? 'admin_dashboard.html' : 'supervisor_dashboard.html');
-      throw new Error('Only students can access their status.');
-    }
-    document.getElementById('logoutBtn').addEventListener('click', async (event) => { event.preventDefault(); await logoutUser(); window.location.href = 'index.html'; });
-    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
-    try {
-      const entries = await getMyLogbooks(user.id);
-      const count = (status) => entries.filter((entry) => entry.status === status).length;
-      document.getElementById('summary').innerHTML = ['Pending', 'Approved', 'Rejected'].map((status) => `<div class="status-card"><span>${status}</span><strong>${count(status)}</strong></div>`).join('');
-      document.getElementById('status-list').innerHTML = entries.length ? `<table class="status-table"><thead><tr><th>Date</th><th>Activities</th><th>Status</th><th>Feedback</th></tr></thead><tbody>${entries.map((entry) => `<tr><td>${escapeHtml(entry.date)}</td><td>${escapeHtml(entry.activities)}</td><td><span class="status-badge ${escapeHtml(entry.status)}">${escapeHtml(entry.status)}</span></td><td>${escapeHtml(entry.reviewer_comment || 'Awaiting reviewer feedback')}</td></tr>`).join('')}</tbody></table>` : '<p class="empty-status">You have no submitted logbooks yet.</p>';
-    } catch (error) {
-      console.error(error);
-      document.getElementById('status-list').textContent = 'Unable to load your status. Please try again.';
+    if (!user) {
+      window.location.replace('index.html');
+    } else if (user.role !== 'student') {
+      window.location.replace(getHomePageForRole(user.role));
+    } else {
+      document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = user.fullname || user.email);
+      document.querySelectorAll('[data-user-role]').forEach((el) => el.textContent = user.role);
+      document.querySelectorAll('[data-user-avatar]').forEach((el) => el.textContent = getInitials(user.fullname || user.email));
+      document.getElementById('logoutBtn').addEventListener('click', async (event) => { event.preventDefault(); await logoutUser(); window.location.href = 'index.html'; });
+
+      const summaryEl = document.getElementById('summary');
+      const listEl = document.getElementById('status-list');
+      const buttons = Array.from(document.querySelectorAll('.filter-btn'));
+      let entries = [];
+      let activeFilter = 'all';
+
+      function statusPill(status) {
+        const s = String(status || 'Pending').toLowerCase();
+        const cls = s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : 'pending';
+        return `<span class="status-pill ${cls}">${escapeHtml(status || 'Pending')}</span>`;
+      }
+
+      function render() {
+        const visible = activeFilter === 'all' ? entries : entries.filter((e) => e.status === activeFilter);
+        const count = (status) => entries.filter((entry) => entry.status === status).length;
+        summaryEl.innerHTML = [
+          { label: 'Total', value: entries.length },
+          { label: 'Pending', value: count('Pending') },
+          { label: 'Approved', value: count('Approved') },
+          { label: 'Rejected', value: count('Rejected') },
+        ].map((item) => `<div class="status-card"><span>${item.label}</span><strong>${item.value}</strong></div>`).join('');
+
+        listEl.innerHTML = visible.length ? `
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Activities</th><th>Status</th><th>Feedback</th></tr></thead>
+            <tbody>
+              ${visible.map((entry) => `
+                <tr>
+                  <td>${escapeHtml(formatDate(entry.date))}</td>
+                  <td>${escapeHtml((entry.activities || '').slice(0, 80))}${(entry.activities || '').length > 80 ? '…' : ''}</td>
+                  <td>${statusPill(entry.status)}</td>
+                  <td class="muted">${escapeHtml(entry.reviewer_comment || 'Awaiting reviewer feedback')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>` : `<div class="empty-state">${entries.length ? 'No entries match this filter.' : 'You have no submitted logbooks yet. <a class="btn-link" href="add_logbook_page.html">Add one now</a>.'}</div>`;
+      }
+
+      buttons.forEach((btn) => btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        buttons.forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+      }));
+
+      try {
+        entries = await getMyLogbooks(user.id);
+        render();
+      } catch (error) {
+        console.error(error);
+        listEl.innerHTML = '<div class="error-state" role="alert">Unable to load your status. Please refresh and try again.</div>';
+      }
     }
   </script>
 </body>

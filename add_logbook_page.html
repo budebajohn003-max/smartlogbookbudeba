@@ -3,312 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add New Logbook </title>
+    <meta name="description" content="Submit a new practical training logbook entry.">
+    <title>Add Logbook | Smart Logbook</title>
     <style>
         :root {
             --primary-color: #2563eb;
             --primary-hover: #1d4ed8;
-            --bg-color: #f8fafc;
+            --bg-color: #f4f7fb;
             --card-bg: #ffffff;
             --text-color: #1e293b;
+            --muted: #64748b;
             --border-color: #cbd5e1;
+            --danger: #b91c1c;
+            --success: #166534;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg-color); color: var(--text-color); padding: 2rem 1rem; min-height: 100vh; }
+        .page-wrap { max-width: 760px; margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .back-link { color: var(--primary-color); text-decoration: none; font-weight: 600; }
+        .back-link:hover { text-decoration: underline; }
+        .logbook-container { background: var(--card-bg); padding: 2rem; border-radius: 14px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); width: 100%; border: 1px solid #e5e7eb; }
+        h1 { margin-bottom: 0.35rem; color: var(--text-color); font-size: 1.7rem; }
+        .subtitle { color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+        .form-group { margin-bottom: 1.1rem; }
+        label { display: block; margin-bottom: 0.45rem; font-weight: 600; font-size: 0.95rem; }
+        .help { display: block; margin-top: 0.35rem; font-size: 0.84rem; color: var(--muted); }
+        input[type="text"], input[type="date"], textarea {
+            width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 8px;
+            font-size: 1rem; background-color: #fff; transition: border-color 0.2s, box-shadow 0.2s;
         }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            padding: 2rem 1rem;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .logbook-container {
-            background: var(--card-bg);
-            padding: 2.5rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-            width: 100%;
-            max-width: 650px;
-        }
-
-        h2 {
-            margin-bottom: 1.5rem;
-            color: var(--text-color);
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 0.5rem;
-        }
-
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-            font-size: 0.95rem;
-        }
-
-        input[type="text"],
-        input[type="date"],
-        textarea {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            font-size: 1rem;
-            background-color: #fff;
-            transition: border-color 0.2s;
-              box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-        }
-
-        input[type="text"]:focus,
-        input[type="date"]:focus,
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-        }
-
-        input[readonly] {
-            background-color: #f1f5f9;
-            color: #64748b;
-            cursor: not-allowed;
-        }
-
-        textarea {
-            resize: vertical;
-            min-height: 99px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-        }
-
-        input[type="file"] {
-            display: block;
-            width: 100%;
-            padding: 0.5rem 0;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-
-        button {
-            flex: 1;
-            padding: 0.85rem;
-            border: none;
-            border-radius: 6px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
-        }
-
-        button[type="submit"] {
-            background-color: var(--primary-color);
-            color: white;
-        }
-
-        button[type="submit"]:hover {
-            background-color: var(--primary-hover);
-        }
-
-        button[type="reset"] {
-            background-color: #e2e8f0;
-            color: #475569;
-        }
-
-        button[type="reset"]:hover {
-            background-color: #cbd5e1;
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        .preview-container {
-            margin-top: 0.5rem;
-        }
-
-        #imagePreview {
-            max-width: 100%;
-            max-height: 200px;
-            border-radius: 6px;
-            display: none;
-            margin-top: 0.5rem;
-        }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        input[readonly] { background-color: #f8fafc; color: #475569; }
+        textarea { resize: vertical; min-height: 110px; }
+        input[type="file"] { display: block; width: 100%; padding: 0.4rem 0; }
+        .button-group { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+        button { flex: 1; min-width: 140px; padding: 0.85rem 1rem; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background-color 0.2s, opacity 0.2s; }
+        button[type="submit"] { background-color: var(--primary-color); color: white; }
+        button[type="submit"]:hover { background-color: var(--primary-hover); }
+        button[type="reset"] { background-color: #e2e8f0; color: #334155; }
+        button[type="reset"]:hover { background-color: #cbd5e1; }
+        button:disabled { opacity: 0.7; cursor: not-allowed; }
+        .preview-container { margin-top: 0.75rem; }
+        #imagePreview { max-width: 100%; max-height: 240px; border-radius: 8px; display: none; border: 1px solid #e5e7eb; }
+        .status-message { margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.94rem; line-height: 1.45; border: 1px solid transparent; display: none; }
+        .status-message.show { display: block; }
+        .status-message.error { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+        .status-message.success { background: #f0fdf4; color: var(--success); border-color: #bbf7d0; }
+        .status-message.info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+        .noscript { margin-top: 12px; padding: 10px; background: #fff7ed; color: #9a3412; border-radius: 8px; }
     </style>
 </head>
 <body>
+<div class="page-wrap">
+    <div class="topbar">
+        <a class="back-link" href="student_dashboard.html">&larr; Back to dashboard</a>
+        <span id="current-user" style="color:#64748b;font-size:0.9rem;"></span>
+    </div>
 
-<div class="logbook-container">
-    <h2>Add New Logbook </h2>
-    
-    <form id="logbookForm">
-        <!-- Date Field -->
-        <div class="form-group">
-            <label for="date">Date</label>
-            <input type="date" id="date" name="date" required>
-        </div>
+    <div class="logbook-container">
+        <h1>Add New Logbook</h1>
+        <p class="subtitle">Record what you did during practical training. Your supervisor will review and approve it.</p>
 
-        <!-- Auto Location Field -->
-        <div class="form-group">
-            <label for="location">Location (Auto-detected)</label>
-            <input type="text" id="location" name="location" readonly placeholder="Fetching location...">
-        </div>
+        <div id="form-status" class="status-message" role="status" aria-live="polite" aria-atomic="true"></div>
 
-        <!-- Activities Field -->
-        <div class="form-group">
-            <label for="activities">Activities</label>
-            <textarea id="activities" name="activities" placeholder="Describe the activities performed today..." required></textarea>
-        </div>
-
-        <!-- Problem Found Field -->
-        <div class="form-group">
-            <label for="problem">Problem Found</label>
-            <textarea id="problem" name="problem" placeholder="Describe any issues or obstacles encountered..."></textarea>
-        </div>
-
-        <!-- Solution Field -->
-        <div class="form-group">
-            <label for="solution">Solution</label>
-            <textarea id="solution" name="solution" placeholder="Describe how the problem was resolved..."></textarea>
-        </div>
-
-        <!-- Photo Upload Field -->
-        <div class="form-group">
-            <label for="photo">Upload Photo</label>
-            <input type="file" id="photo" name="photo" accept="image/*">
-            <div class="preview-container">
-                <img id="imagePreview" alt="Image preview">
+        <form id="logbookForm" novalidate>
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" required>
             </div>
-        </div>
 
-        <!-- Submit and Reset Buttons -->
-        <div class="button-group">
-            <button type="reset" id="resetBtn">RESET</button>
-            <button type="submit">SUBMIT</button>
-        </div>
-    </form>
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" readonly placeholder="Detecting location...">
+                <span class="help">Location is auto-detected when permission is allowed. You can still submit if unavailable.</span>
+            </div>
+
+            <div class="form-group">
+                <label for="activities">Activities performed <span style="color:#dc2626">*</span></label>
+                <textarea id="activities" name="activities" placeholder="Describe the activities you performed..." required maxlength="2000"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="problem">Problem encountered</label>
+                <textarea id="problem" name="problem" placeholder="Describe any issue or obstacle (optional)..." maxlength="2000"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="solution">Solution / action taken</label>
+                <textarea id="solution" name="solution" placeholder="Describe how you solved it (optional)..." maxlength="2000"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="photo">Photo evidence (optional)</label>
+                <input type="file" id="photo" name="photo" accept="image/*">
+                <span class="help">Accepted: image files up to 10 MB.</span>
+                <div class="preview-container">
+                    <img id="imagePreview" alt="Selected photo preview">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="reset" id="resetBtn">Reset</button>
+                <button type="submit" id="submitBtn">Submit logbook</button>
+            </div>
+        </form>
+        <noscript><p class="noscript">JavaScript is required to submit a logbook.</p></noscript>
+    </div>
 </div>
 
 <script type="module">
-    import { createLogbookEntry, getCurrentUser } from './logbook_service.js';
-    const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== 'student') {
-        window.location.replace(
-            !currentUser ? 'index.html' : currentUser.role === 'admin' ? 'admin_dashboard.html' : 'supervisor_dashboard.html'
-        );
-        throw new Error('Only students can submit logbook entries.');
+    import { createLogbookEntry, getCurrentUser, getHomePageForRole } from './logbook_service.js';
+
+    const statusEl = document.getElementById('form-status');
+    const form = document.getElementById('logbookForm');
+    const dateInput = document.getElementById('date');
+    const locationInput = document.getElementById('location');
+    const photoInput = document.getElementById('photo');
+    const imagePreview = document.getElementById('imagePreview');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showStatus(message, type = 'info') {
+        statusEl.textContent = message;
+        statusEl.className = `status-message show ${type}`;
+    }
+    function clearStatus() {
+        statusEl.textContent = '';
+        statusEl.className = 'status-message';
+        statusEl.hidden = true;
+        statusEl.hidden = false;
+    }
+    function setBusy(busy) {
+        submitBtn.disabled = busy;
+        submitBtn.textContent = busy ? 'Submitting...' : 'Submit logbook';
+        form.setAttribute('aria-busy', String(busy));
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        const dateInput = document.getElementById('date');
-        const locationInput = document.getElementById('location');
-        const photoInput = document.getElementById('photo');
-        const imagePreview = document.getElementById('imagePreview');
-        const form = document.getElementById('logbookForm');
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+        window.location.replace('index.html');
+        throw new Error('Authentication required.');
+    }
+    if (currentUser.role !== 'student') {
+        window.location.replace(getHomePageForRole(currentUser.role));
+        throw new Error('Only students can submit logbook entries.');
+    }
+    document.getElementById('current-user').textContent = `Signed in as ${currentUser.fullname || currentUser.email}`;
 
-        // 1. Auto-fill Today's Date
-        const today = new Date().toISOString().split('T')[0];
-        dateInput.value = today;
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.value = today;
+    dateInput.max = today;
 
-        // 2. Auto-detect Location using Browser Geolocation API
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const lat = position.coords.latitude.toFixed(5);
-                    const lon = position.coords.longitude.toFixed(5);
-                    locationInput.value = `Lat: ${lat}, Lon: ${lon}`;
-                },
-                (error) => {
-                    console.error("Error getting location:", error);
-                    locationInput.value = "Location access denied/unavailable";
-                }
-            );
-        } else {
-            locationInput.value = "Geolocation not supported by browser";
+    function detectLocation() {
+        if (!navigator.geolocation) {
+            locationInput.value = 'Geolocation not supported';
+            return;
         }
+        locationInput.value = 'Detecting location...';
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude.toFixed(5);
+                const lon = position.coords.longitude.toFixed(5);
+                locationInput.value = `Lat: ${lat}, Lon: ${lon}`;
+            },
+            () => {
+                locationInput.value = 'Location unavailable (permission denied or timeout)';
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+        );
+    }
+    detectLocation();
 
-        // 3. Optional: Image Preview Feature
-        photoInput.addEventListener('change', function() {
-            const file = this.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    imagePreview.src = e.target.result;
-                    imagePreview.style.display = 'block';
-                }
-                reader.readAsDataURL(file);
-            } else {
-                imagePreview.style.display = 'none';
-            }
-        });
+    photoInput.addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file) {
+            imagePreview.removeAttribute('src');
+            imagePreview.style.display = 'none';
+            return;
+        }
+        if (!file.type.startsWith('image/')) {
+            showStatus('Please select a valid image file.', 'error');
+            photoInput.value = '';
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            showStatus('Image must be 10 MB or smaller.', 'error');
+            photoInput.value = '';
+            return;
+        }
+        clearStatus();
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            imagePreview.src = e.target.result;
+            imagePreview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    });
 
-        // 4. Handle Reset Button (Restores default date/location alongside clearing fields)
-        form.addEventListener('reset', () => {
-            // Short timeout to let the default form reset finish first
-            setTimeout(() => {
-                dateInput.value = today;
-                imagePreview.style.display = 'none';
-                // Trigger location fetch again on reset
-                locationInput.value = "Fetching location...";
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (position) => {
-                            locationInput.value = `Lat: ${position.coords.latitude.toFixed(5)}, Lon: ${position.coords.longitude.toFixed(5)}`;
-                        },
-                        () => { locationInput.value = "Location access denied"; }
-                    );
-                }
-            }, 10);
-        });
+    form.addEventListener('reset', () => {
+        setTimeout(() => {
+            dateInput.value = today;
+            imagePreview.removeAttribute('src');
+            imagePreview.style.display = 'none';
+            clearStatus();
+            detectLocation();
+        }, 10);
+    });
 
-        // 5. Handle Form Submission
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const entry = {
-                date: dateInput.value,
-                location: locationInput.value,
-                activities: document.getElementById('activities').value,
-                problem: document.getElementById('problem').value,
-                solution: document.getElementById('solution').value,
-            };
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearStatus();
 
-            try {
-                const { data, error } = await createLogbookEntry(entry, photoInput.files[0] || null);
-                if (error) {
-                    throw error;
-                }
+        const entry = {
+            date: dateInput.value,
+            location: locationInput.value,
+            activities: document.getElementById('activities').value.trim(),
+            problem: document.getElementById('problem').value.trim(),
+            solution: document.getElementById('solution').value.trim(),
+        };
 
-                alert('Logbook entry submitted successfully.');
-                form.reset();
-                dateInput.value = today;
-                imagePreview.style.display = 'none';
-                locationInput.value = 'Fetching location...';
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition((position) => {
-                        locationInput.value = `Lat: ${position.coords.latitude.toFixed(5)}, Lon: ${position.coords.longitude.toFixed(5)}`;
-                    });
-                }
-            } catch (error) {
-                console.error('Error submitting logbook entry:', error);
-                alert('Unable to submit logbook entry. Check console for details.');
-            }
-        });
+        if (!entry.date) return showStatus('Please select a date.', 'error');
+        if (entry.date > today) return showStatus('Date cannot be in the future.', 'error');
+        if (!entry.activities) return showStatus('Please describe the activities performed.', 'error');
+
+        setBusy(true);
+        try {
+            const { error } = await createLogbookEntry(entry, photoInput.files[0] || null);
+            if (error) throw new Error(error);
+            form.reset();
+            showStatus('Logbook submitted successfully. You can view it in My Logbooks.', 'success');
+        } catch (error) {
+            console.error('Error submitting logbook entry:', error);
+            showStatus(error.message || 'Unable to submit logbook entry. Please try again.', 'error');
+        } finally {
+            setBusy(false);
+        }
     });
 </script>
-
 </body>
 </html>

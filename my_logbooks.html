@@ -3,75 +3,121 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Logbooks</title>
+  <meta name="description" content="View your submitted logbook entries.">
+  <title>My Logbooks | Smart Logbook</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    .logbook-list { display: grid; gap: 16px; margin-top: 24px; }
-    .logbook-entry { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-    .logbook-entry header { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-    .status { border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 600; }
-    .Pending { background: #fef3c7; color: #92400e; }
-    .Approved { background: #dcfce7; color: #166534; }
-    .Rejected { background: #fee2e2; color: #991b1b; }
-    .entry-meta { color: #64748b; margin: 10px 0; }
-    .empty-state { padding: 28px; background: #fff; border-radius: 10px; color: #64748b; }
+    .logbook-list { display: grid; gap: 16px; margin-top: 8px; }
+    .logbook-entry { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(15,23,42,.06); border: 1px solid #e5e7eb; }
+    .logbook-entry header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .logbook-entry h3 { font-size: 1rem; color: #0f172a; margin-bottom: 4px; }
+    .entry-meta { color: #64748b; margin: 10px 0; font-size: 0.92rem; line-height: 1.5; }
+    .entry-body { color: #334155; line-height: 1.6; white-space: pre-wrap; }
+    .entry-feedback { margin-top: 12px; padding: 12px; background: #f8fafc; border-radius: 8px; color: #475569; font-size: 0.92rem; }
+    .empty-state-box { padding: 28px; background: #fff; border-radius: 12px; color: #64748b; border: 1px solid #e5e7eb; }
+    .toolbar { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom: 16px; flex-wrap:wrap; }
+    .filter-select { padding: 10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
   </style>
 </head>
 <body>
   <div class="dashboard-container">
     <aside class="sidebar">
-      <div class="logo"><h2><i class="fa-solid fa-graduation-cap"></i> Chuo Portal</h2></div>
-      <nav class="nav-menu">
-        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
-        <a href="my_logbooks.html" class="nav-item active"><i class="fa-solid fa-book-open"></i> My Logbook</a>
-        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle"></i> Add Logbook</a>
-        <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal"></i> My Status</a>
-        <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Reports</a>
+      <div class="logo"><h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2></div>
+      <nav class="nav-menu" aria-label="Student navigation">
+        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Dashboard</a>
+        <a href="my_logbooks.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
+        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
+        <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+        <a href="reports.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Reports</a>
       </nav>
-      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></div>
+      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a></div>
     </aside>
     <main class="main-content">
-      <header class="top-header"><div><h1>My Logbooks</h1><p>Only your submitted logbook entries appear here.</p></div></header>
-      <section class="content-body"><div id="logbook-list" class="logbook-list" aria-live="polite">Loading your logbooks…</div></section>
+      <header class="top-header">
+        <div><h1>My Logbooks</h1><p>Only your submitted logbook entries appear here.</p></div>
+        <div class="user-profile"><div class="user-meta"><span class="user-name" data-user-name>Student</span><span class="user-role" data-user-role>student</span></div><div class="avatar" data-user-avatar>ST</div></div>
+      </header>
+      <section class="content-body">
+        <div class="toolbar">
+          <div>
+            <label for="statusFilter" class="muted" style="font-size:0.9rem; display:block; margin-bottom:4px;">Filter by status</label>
+            <select id="statusFilter" class="filter-select">
+              <option value="all">All statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <a class="btn-link" href="add_logbook_page.html">+ Add new logbook</a>
+        </div>
+        <div id="logbook-list" class="logbook-list" aria-live="polite"><div class="panel"><div class="loading-block">Loading your logbooks…</div></div></div>
+      </section>
     </main>
   </div>
 
   <script type="module">
-    import { getCurrentUser, getMyLogbooks, logoutUser } from './logbook_service.js';
+    import { getCurrentUser, getMyLogbooks, logoutUser, getHomePageForRole, escapeHtml, formatDate, getInitials } from './logbook_service.js';
 
     const user = await getCurrentUser();
-    if (!user || user.role !== 'student') {
-      window.location.replace(!user ? 'index.html' : user.role === 'admin' ? 'admin_dashboard.html' : 'supervisor_dashboard.html');
-      throw new Error('Only students can access their logbook history.');
-    }
+    if (!user) {
+      window.location.replace('index.html');
+    } else if (user.role !== 'student') {
+      window.location.replace(getHomePageForRole(user.role));
+    } else {
+      document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = user.fullname || user.email);
+      document.querySelectorAll('[data-user-role]').forEach((el) => el.textContent = user.role);
+      document.querySelectorAll('[data-user-avatar]').forEach((el) => el.textContent = getInitials(user.fullname || user.email));
 
-    document.getElementById('logoutBtn').addEventListener('click', async (event) => {
-      event.preventDefault();
-      await logoutUser();
-      window.location.href = 'index.html';
-    });
+      document.getElementById('logoutBtn').addEventListener('click', async (event) => {
+        event.preventDefault();
+        await logoutUser();
+        window.location.href = 'index.html';
+      });
 
-    const list = document.getElementById('logbook-list');
-    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]);
-    try {
-      const entries = await getMyLogbooks(user.id);
-      if (!entries.length) {
-        list.innerHTML = '<div class="empty-state">You have not submitted a logbook yet. <a href="add_logbook_page.html">Add your first logbook.</a></div>';
-      } else {
-        list.innerHTML = entries.map((entry) => `
+      const list = document.getElementById('logbook-list');
+      const filter = document.getElementById('statusFilter');
+      let entries = [];
+
+      function statusClass(status) {
+        const s = String(status || 'Pending').toLowerCase();
+        return s === 'approved' ? 'approved' : s === 'rejected' ? 'rejected' : 'pending';
+      }
+
+      function render() {
+        const selected = filter.value;
+        const visible = selected === 'all' ? entries : entries.filter((e) => e.status === selected);
+        if (!visible.length) {
+          list.innerHTML = `<div class="empty-state-box">${entries.length ? 'No logbooks match this filter.' : 'You have not submitted a logbook yet. <a class="btn-link" href="add_logbook_page.html">Add your first logbook</a>.'}</div>`;
+          return;
+        }
+        list.innerHTML = visible.map((entry) => `
           <article class="logbook-entry">
-            <header><strong>${escapeHtml(entry.date)}</strong><span class="status ${escapeHtml(entry.status)}">${escapeHtml(entry.status)}</span></header>
-            <p class="entry-meta"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(entry.location || 'No location recorded')}</p>
-            <p>${escapeHtml(entry.activities)}</p>
-            ${entry.reviewer_comment ? `<p class="entry-meta"><strong>Reviewer feedback:</strong> ${escapeHtml(entry.reviewer_comment)}</p>` : ''}
+            <header>
+              <div>
+                <h3>${escapeHtml(formatDate(entry.date))}</h3>
+                <p class="muted" style="font-size:0.88rem;">Submitted ${escapeHtml(formatDate(String(entry.created_at || '').slice(0,10)))}</p>
+              </div>
+              <span class="status-pill ${statusClass(entry.status)}">${escapeHtml(entry.status || 'Pending')}</span>
+            </header>
+            <p class="entry-meta"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHtml(entry.location || 'No location recorded')}</p>
+            <p class="entry-body">${escapeHtml(entry.activities || '')}</p>
+            ${entry.problem ? `<p class="entry-meta"><strong>Problem:</strong> ${escapeHtml(entry.problem)}</p>` : ''}
+            ${entry.solution ? `<p class="entry-meta"><strong>Solution:</strong> ${escapeHtml(entry.solution)}</p>` : ''}
+            ${entry.photo_url ? `<p class="entry-meta"><a class="btn-link" href="${escapeHtml(entry.photo_url)}" target="_blank" rel="noopener noreferrer">View photo evidence</a></p>` : ''}
+            <div class="entry-feedback"><strong>Reviewer feedback:</strong> ${escapeHtml(entry.reviewer_comment || 'No feedback yet.')}</div>
           </article>`).join('');
       }
-    } catch (error) {
-      console.error(error);
-      list.textContent = 'Unable to load your logbooks. Please try again.';
+
+      filter.addEventListener('change', render);
+
+      try {
+        entries = await getMyLogbooks(user.id);
+        render();
+      } catch (error) {
+        console.error(error);
+        list.innerHTML = '<div class="error-state" role="alert">Unable to load your logbooks. Please refresh and try again.</div>';
+      }
     }
   </script>
 </body>

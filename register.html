@@ -1,128 +1,58 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Unda Akaunti ya Mwanafunzi</title>
-    
-    <!-- CSS Imejumuishwa Humu Humu (Muonekano) -->
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f7f6;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-        .container {
-            width: 100%;
-            max-width: 400px;
-            padding: 20px;
-        }
-        .card {
-            background: #ffffff;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-        }
-        h2 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 20px;
-        }
-        .input {
-            margin-bottom: 15px;
-        }
-        .input label {
-            display: block;
-            margin-bottom: 5px;
-            color: #666;
-            font-size: 14px;
-        }
-        .input input, .input select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-        }
-        .btn {
-            width: 100%;
-            padding: 12px;
-            background-color: #28a745;
-            border: none;
-            color: white;
-            font-size: 16px;
-            border-radius: 4px;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-        .btn:hover {
-            background-color: #218838;
-        }
-        p {
-            text-align: center;
-            font-size: 14px;
-            margin-top: 15px;
-        }
-        a {
-            color: #007bff;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <meta name="description" content="Create a student account for Smart Logbook System.">
+    <title>Create account | Smart Logbook System</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="auth-page">
+    <main class="login-container" aria-labelledby="register-title">
+        <div class="login-logo-container">
+            <p class="eyebrow">Smart Logbook System</p>
+            <img class="login-logo" src="nit-logo.jpg" alt="National Institute of Transport logo" width="120" height="120">
+            <h1 id="register-title">Create student account</h1>
+            <p class="subtitle">Use your real details so supervisors can identify your logbooks.</p>
+        </div>
 
-<div class="container">
-    <div class="card">
-        <h2>Unda Akaunti ya Mwanafunzi</h2>
-        
-        <form id="registerForm">
-            <div class="input">
-                <label>Jina Kamili</label>
-                <input type="text" name="fullname" required>
+        <div id="auth-status" class="auth-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+        <form id="registerForm" novalidate>
+            <div class="input-group">
+                <label for="fullname">Full name</label>
+                <input type="text" id="fullname" name="fullname" autocomplete="name" placeholder="e.g. Juma Hamisi" required>
             </div>
 
-            <div class="input">
-                <label>Namba ya Usajili (Reg No)</label>
-                <input type="text" name="regno" required>
+            <div class="input-group">
+                <label for="regno">Registration number</label>
+                <input type="text" id="regno" name="regno" autocomplete="username" placeholder="e.g. NIT/2026/001" required>
             </div>
 
-            <div class="input">
-                <label>Barua Pepe (Email)</label>
-                <input type="email" name="email" required>
+            <div class="input-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" autocomplete="email" placeholder="name@example.com" required>
             </div>
 
-           
-
-           
-            <div class="input">
-                <label>Nenosiri (Password)</label>
-                <input type="password" name="password" id="password" required>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
             </div>
 
-            <div class="input">
-                <label>Thibitisha Nenosiri</label>
-                <!-- Kimeongezwa 'name' attribute hapa chini ili data isafiri kwenda kwenye server -->
-                <input type="password" name="confirm_password" id="confirm" required>
+            <div class="input-group">
+                <label for="confirm">Confirm password</label>
+                <input type="password" id="confirm" name="confirm_password" autocomplete="new-password" minlength="6" placeholder="Re-enter password" required>
             </div>
 
-            <button type="submit" class="btn">Unda Akaunti</button>
+            <button type="submit" class="login-btn">Create account</button>
 
-            <p>
-                Tayari unayo akaunti? 
-                <a href="index.html">Ingia (Login)</a>
+            <p class="register-link">
+                Already have an account? <a href="index.html">Sign in</a>
             </p>
         </form>
-    </div>
-</div>
+    </main>
 
+    <noscript><p class="noscript-note">JavaScript is required to create an account.</p></noscript>
     <script type="module" src="./auth.js"></script>
 </body>
 </html>
