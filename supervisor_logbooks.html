@@ -4,51 +4,66 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Review student logbook submissions.">
-  <title>Supervisor Logbooks | Smart Logbook</title>
+  <title>Student Logbooks | Smart Logbook</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="min-h-screen bg-gray-50 text-gray-800">
+<body class="min-h-screen bg-slate-100 text-slate-800 font-sans antialiased">
   <div class="flex min-h-screen">
-    <aside class="w-64 bg-slate-900 text-slate-300 hidden md:flex flex-col justify-between shrink-0">
+    <aside class="w-72 bg-slate-900 text-slate-300 hidden md:flex flex-col justify-between shrink-0">
       <div>
-        <div class="h-16 flex items-center justify-center bg-slate-950 border-b border-slate-800"><span class="text-xl font-bold text-white"><i class="fa-solid fa-user-shield text-indigo-400 mr-2"></i>SupervisorPortal</span></div>
-        <nav class="mt-6 px-4 space-y-2" aria-label="Supervisor navigation">
-          <a href="supervisor_dashboard.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-chart-pie w-5 text-center"></i><span>Dashboard</span></a>
-          <a href="supervisor_logbooks.html?filter=pending" id="pending-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-clock-rotate-left w-5 text-center text-amber-400"></i><span>Pending Logbooks</span></a>
-          <a href="supervisor_logbooks.html?filter=all" id="all-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-book w-5 text-center"></i><span>All Logbooks</span></a>
-          <a href="reports.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-chart-line w-5 text-center"></i><span>Reports</span></a>
+        <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
+          <span class="text-lg font-bold text-white tracking-wide"><i class="fa-solid fa-clipboard-check text-amber-400 mr-2"></i>Supervisor Portal</span>
+        </div>
+        <div class="px-6 pt-5 pb-2">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Review &amp; evaluation</p>
+        </div>
+        <nav class="px-4 space-y-2" aria-label="Supervisor navigation">
+          <a href="supervisor_dashboard.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-inbox w-5 text-center"></i><span>Review Queue</span></a>
+          <a href="supervisor_logbooks.html?filter=pending" id="pending-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-clock-rotate-left w-5 text-center text-amber-400"></i><span>Pending Reviews</span></a>
+          <a href="supervisor_logbooks.html?filter=reviewed" id="reviewed-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-circle-check w-5 text-center"></i><span>My Reviews</span></a>
+          <a href="supervisor_logbooks.html?filter=all" id="all-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-book w-5 text-center"></i><span>All Student Logbooks</span></a>
+          <a href="reports.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-chart-column w-5 text-center"></i><span>Evaluation Reports</span></a>
         </nav>
       </div>
-      <div class="p-4 border-t border-slate-800"><a id="logoutBtn" href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg text-rose-400 hover:bg-rose-950/30"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span>Logout</span></a></div>
+      <div class="p-4 border-t border-slate-800">
+        <a id="logoutBtn" href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg text-rose-400 hover:bg-rose-950/30 hover:text-rose-300 transition-colors font-medium"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span>Logout</span></a>
+      </div>
     </aside>
 
-    <main class="flex-1 p-6 overflow-x-auto">
-      <div class="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <div>
-          <h1 id="title" class="text-2xl font-bold">Logbooks</h1>
-          <p id="subtitle" class="text-gray-500 mt-1"></p>
-          <p id="result-count" class="text-sm text-gray-500 mt-2"></p>
+    <main class="flex-1 min-w-0">
+      <header class="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">Supervisor workspace</p>
+            <h1 id="title" class="text-2xl font-bold text-slate-900 mt-1">Logbooks</h1>
+            <p id="subtitle" class="text-sm text-slate-500 mt-1"></p>
+          </div>
+          <div class="flex items-center gap-4">
+            <p id="result-count" class="text-sm text-slate-500"></p>
+            <a href="supervisor_dashboard.html" class="text-sm font-medium text-amber-700 hover:text-amber-900">Back to dashboard</a>
+          </div>
         </div>
-        <a href="supervisor_dashboard.html" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">Back to dashboard</a>
-      </div>
+      </header>
 
-      <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left">
-            <thead class="bg-gray-50 text-xs uppercase text-gray-500 border-b border-gray-200">
-              <tr>
-                <th class="px-6 py-4">Student</th>
-                <th class="px-6 py-4">Date</th>
-                <th class="px-6 py-4">Activities</th>
-                <th class="px-6 py-4">Status</th>
-                <th class="px-6 py-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="logbook-list" class="divide-y divide-gray-100 text-sm">
-              <tr><td class="px-6 py-6 text-gray-500" colspan="5">Loading logbooks…</td></tr>
-            </tbody>
-          </table>
+      <div class="p-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-6 py-4 font-medium">Student</th>
+                  <th class="px-6 py-4 font-medium">Date</th>
+                  <th class="px-6 py-4 font-medium">Activities</th>
+                  <th class="px-6 py-4 font-medium">Status</th>
+                  <th class="px-6 py-4 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="logbook-list" class="divide-y divide-slate-100 text-sm">
+                <tr><td class="px-6 py-6 text-slate-500" colspan="5">Loading logbooks…</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </main>
@@ -63,17 +78,27 @@
     } else if (user.role !== 'supervisor' && user.role !== 'admin') {
       window.location.replace(getHomePageForRole(user.role));
     } else {
-      const filter = new URLSearchParams(window.location.search).get('filter') === 'all' ? 'all' : 'pending';
-      const title = filter === 'all' ? 'All Logbooks' : 'Pending Logbooks';
+      const rawFilter = new URLSearchParams(window.location.search).get('filter');
+      const filter = ['all', 'reviewed', 'pending'].includes(rawFilter) ? rawFilter : 'pending';
+      const titles = {
+        pending: 'Pending Reviews',
+        reviewed: 'My Reviews',
+        all: 'All Student Logbooks',
+      };
+      const subtitles = {
+        pending: 'Logbooks waiting for your evaluation. Review the oldest submissions first.',
+        reviewed: 'Logbooks you have already reviewed, with your decisions.',
+        all: 'All student logbook submissions visible to you for review context.',
+      };
+      const title = titles[filter];
       document.title = `${title} | Smart Logbook`;
       document.getElementById('title').textContent = title;
-      document.getElementById('subtitle').textContent = filter === 'all'
-        ? 'All logbooks visible to your account.'
-        : 'Logbooks awaiting review.';
+      document.getElementById('subtitle').textContent = subtitles[filter];
 
       const activeLink = document.getElementById(`${filter}-link`);
-      activeLink?.classList.add('bg-indigo-600', 'text-white');
-      activeLink?.classList.remove('hover:bg-slate-800', 'hover:text-white');
+      if (activeLink) {
+        activeLink.className = 'flex items-center space-x-3 px-4 py-3 rounded-lg bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30 font-medium';
+      }
 
       document.getElementById('logoutBtn').addEventListener('click', async (event) => {
         event.preventDefault();
@@ -86,21 +111,39 @@
 
       function statusBadge(status) {
         const s = String(status || 'Pending');
-        const cls = s === 'Approved' ? 'bg-green-100 text-green-800' : s === 'Rejected' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
-        return `<span class="rounded-full px-2.5 py-1 text-xs font-medium ${cls}">${escapeHtml(s)}</span>`;
+        const cls = s === 'Approved' ? 'bg-emerald-100 text-emerald-700' : s === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
+        return `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}">${escapeHtml(s)}</span>`;
       }
 
       try {
-        const entries = filter === 'all' ? await getAllLogbooks({ limit: 200 }) : await getPendingLogbooks();
-        countEl.textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} found.`;
+        let entries;
+        if (filter === 'pending') {
+          entries = await getPendingLogbooks();
+          // oldest first for review queue
+          entries = [...entries].sort((a, b) => String(a.date || a.created_at || '').localeCompare(String(b.date || b.created_at || '')));
+        } else if (filter === 'reviewed') {
+          const all = await getAllLogbooks({ limit: 300 });
+          entries = all
+            .filter((e) => e.reviewedBy === user.id && e.status !== 'Pending')
+            .sort((a, b) => String(b.reviewedAt || b.date || '').localeCompare(String(a.reviewedAt || a.date || '')));
+        } else {
+          entries = await getAllLogbooks({ limit: 300 });
+        }
+
+        countEl.textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
+        const emptyMessages = {
+          pending: 'No pending logbooks. You are all caught up.',
+          reviewed: 'You have not reviewed any logbooks yet.',
+          all: 'No logbooks found.',
+        };
         list.innerHTML = entries.length ? entries.map((entry) => `
-          <tr class="hover:bg-gray-50">
-            <td class="px-6 py-4 font-medium text-gray-900">${escapeHtml(entry.studentName)}</td>
-            <td class="px-6 py-4">${escapeHtml(formatDate(entry.date))}</td>
-            <td class="px-6 py-4 max-w-sm"><div class="truncate" title="${escapeHtml(entry.activities || '')}">${escapeHtml(entry.activities || '—')}</div></td>
+          <tr class="hover:bg-amber-50/30 transition-colors">
+            <td class="px-6 py-4 font-medium text-slate-900">${escapeHtml(entry.studentName)}</td>
+            <td class="px-6 py-4 text-slate-600">${escapeHtml(formatDate(entry.date))}</td>
+            <td class="px-6 py-4 max-w-sm"><div class="truncate text-slate-600" title="${escapeHtml(entry.activities || '')}">${escapeHtml(entry.activities || '—')}</div></td>
             <td class="px-6 py-4">${statusBadge(entry.status)}</td>
-            <td class="px-6 py-4 text-right"><a class="inline-flex items-center px-3 py-1.5 rounded-md bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700" href="review.html?id=${encodeURIComponent(entry.id)}">Review</a></td>
-          </tr>`).join('') : `<tr><td class="px-6 py-8 text-gray-500 text-center" colspan="5">${filter === 'pending' ? 'No pending logbooks. You are all caught up.' : 'No logbooks found.'}</td></tr>`;
+            <td class="px-6 py-4 text-right"><a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600" href="review.html?id=${encodeURIComponent(entry.id)}">${filter === 'pending' ? 'Review' : 'View'} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></td>
+          </tr>`).join('') : `<tr><td class="px-6 py-8 text-slate-500 text-center" colspan="5">${emptyMessages[filter]}</td></tr>`;
       } catch (error) {
         console.error(error);
         list.innerHTML = '<tr><td class="px-6 py-6 text-red-600" colspan="5">Unable to load logbooks. Please try again.</td></tr>';
