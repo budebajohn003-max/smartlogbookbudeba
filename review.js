@@ -28,13 +28,14 @@ async function init() {
     window.location.replace('index.html');
     return;
   }
-  if (!['supervisor', 'admin'].includes(user.role)) {
+  if (user.role !== 'supervisor') {
+    // Review/approval is a supervisor-only workflow.
     window.location.replace(getHomePageForRole(user.role));
     return;
   }
 
   const home = getHomePageForRole(user.role);
-  document.getElementById('back-btn')?.addEventListener('click', () => { window.location.href = home; });
+  document.getElementById('back-btn')?.addEventListener('click', () => { window.location.href = 'supervisor_dashboard.html'; });
 
   if (!id) {
     showPageMessage('Missing logbook ID. Please open a logbook from the dashboard.');

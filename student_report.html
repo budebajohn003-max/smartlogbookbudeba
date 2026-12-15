@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personal logbook report for students.">
+  <title>My Report | Smart Logbook</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .report-filters { display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:14px; align-items:end; margin-bottom:20px; }
+    .report-filters label { display:block; font-size:0.85rem; font-weight:600; color:#475569; margin-bottom:6px; }
+    .report-filters input, .report-filters select { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; }
+    .report-kpis { display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:20px; }
+    .kpi { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:18px; }
+    .kpi span { display:block; font-size:0.8rem; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
+    .kpi strong { display:block; font-size:1.8rem; color:#0f172a; margin-top:6px; }
+    .report-block { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px; margin-bottom:16px; }
+    .report-block h3 { margin-bottom:12px; color:#1e293b; }
+    .bar-row { margin-bottom:10px; }
+    .bar-label { display:flex; justify-content:space-between; font-size:0.9rem; color:#475569; margin-bottom:4px; }
+    .bar-track { height:10px; background:#e5e7eb; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:999px; }
+    .bar-fill.blue{background:#2563eb;} .bar-fill.green{background:#10b981;} .bar-fill.amber{background:#f59e0b;} .bar-fill.rose{background:#f43f5e;}
+    .msg { padding:14px; border-radius:8px; background:#f8fafc; color:#475569; }
+    .msg.error { background:#fef2f2; color:#b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <div class="logo">
+        <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
+        <p class="sidebar-role">Student Workspace</p>
+      </div>
+      <nav class="nav-menu" aria-label="Student navigation">
+        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-house" aria-hidden="true"></i> My Workspace</a>
+        <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
+        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
+        <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+        <a href="student_report.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> My Report</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <p class="eyebrow">Student dashboard</p>
+          <h1>My Personal Report</h1>
+          <p>Summary of your own logbook submissions for a selected period.</p>
+        </div>
+        <div class="user-profile">
+          <div class="user-meta">
+            <span class="user-name" data-user-name>Student</span>
+            <span class="user-role" data-user-role>student</span>
+          </div>
+          <div class="avatar" data-user-avatar>ST</div>
+        </div>
+      </header>
+      <section class="content-body">
+        <div class="panel" style="margin-bottom:20px;">
+          <div class="panel-header"><div><h3>Generate my report</h3><p class="panel-sub">This report only includes logbooks submitted by you.</p></div></div>
+          <form id="reportForm" class="report-filters">
+            <div><label for="fromDate">From date</label><input type="date" id="fromDate" required></div>
+            <div><label for="toDate">To date</label><input type="date" id="toDate" required></div>
+            <div><label for="reportType">Report focus</label>
+              <select id="reportType">
+                <option value="summary">My summary</option>
+                <option value="status">My status breakdown</option>
+                <option value="monthly">My monthly activity</option>
+              </select>
+            </div>
+            <div><button type="submit" class="btn-primary" style="width:100%; justify-content:center;">Generate report</button></div>
+          </form>
+        </div>
+        <div id="reportOutput"><div class="msg">Select a date range and click <strong>Generate report</strong>.</div></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./student_report.js"></script>
+</body>
+</html>

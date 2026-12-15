@@ -171,16 +171,20 @@ async function init() {
         </tr>`).join('') : '<tr><td class="p-4 text-slate-500" colspan="4">No users found.</td></tr>';
     }
 
-    // User directory with search/filter
-    function applyUserFilters() {
+    // User directory with search/filter (admin-only user management)
+    function getFilteredUsers() {
       const q = (userSearch?.value || '').trim().toLowerCase();
       const role = userRoleFilter?.value || 'all';
-      const filtered = profiles.filter((p) => {
+      return profiles.filter((p) => {
         const matchesRole = role === 'all' || p.role === role;
         const hay = `${p.fullname || ''} ${p.email || ''} ${p.regno || ''}`.toLowerCase();
         const matchesQ = !q || hay.includes(q);
         return matchesRole && matchesQ;
       });
+    }
+
+    function applyUserFilters() {
+      const filtered = getFilteredUsers();
       if (usersBody) usersBody.innerHTML = renderPeopleRows(filtered, 'No users match your filters.');
       setText('admin-user-showing', String(filtered.length));
       setText('admin-user-count', String(profiles.length));
@@ -188,6 +192,24 @@ async function init() {
     userSearch?.addEventListener('input', applyUserFilters);
     userRoleFilter?.addEventListener('change', applyUserFilters);
     applyUserFilters();
+
+    // Admin-only: export filtered user directory as CSV
+    const exportBtn = document.getElementById('export-users-btn');
+    exportBtn?.addEventListener('click', () => {
+      const rows = getFilteredUsers();
+      const header = ['Full Name', 'Email', 'Reg No', 'Role'];
+      const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [header, ...rows.map((p) => [p.fullname || '', p.email || '', p.regno || '', p.role || ''])].map((r) => r.map(escapeCsv).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smartlogbook-users.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
 
     // Students / Supervisors tables
     if (studentsBody) studentsBody.innerHTML = renderPeopleRows(students, 'No student accounts found.', { showStatus: true });
