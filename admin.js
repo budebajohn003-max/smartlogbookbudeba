@@ -14,6 +14,27 @@ import {
   adminCreateCourse,
   adminUpdateCourse,
   adminReviewEnrolment,
+  getAcademicProgrammes,
+  getAcademicYears,
+  getAcademicLevels,
+  getStudentRecords,
+  getAllStudentEnrolments,
+  getEnrolmentCourses,
+  getProgrammeCourses,
+  adminCreateProgramme,
+  adminSetProgrammeActive,
+  adminCreateAcademicYear,
+  adminSetAcademicYearActive,
+  adminCreateAcademicLevel,
+  adminSetAcademicLevelActive,
+  adminAssignCourseToProgramme,
+  adminRemoveCourseFromProgramme,
+  adminCreateStudentRecord,
+  adminSetStudentRecordActive,
+  adminCreateStudentEnrolment,
+  adminSetStudentEnrolmentStatus,
+  adminAssignCourseToEnrolment,
+  adminRemoveCourseFromEnrolment,
 } from './logbook_service.js';
 
 const currentUser = await getCurrentUser();
@@ -92,10 +113,13 @@ async function init() {
   const panels = Array.from(document.querySelectorAll('[data-panel]'));
   const tabLabels = {
     dashboard: 'Overview',
+    academic: 'Academic Management',
+    records: 'Student Records',
+    'academic-enrolments': 'Academic Enrolments',
     users: 'All Users',
     registrations: 'Registration Approvals',
     courses: 'Course Catalogue',
-    enrolments: 'Enrolment Verification',
+    enrolments: 'Course Requests',
     students: 'Student Accounts',
     supervisors: 'Supervisor Accounts',
     system: 'System Data',
@@ -128,12 +152,17 @@ async function init() {
   const userRoleFilter = document.getElementById('user-role-filter');
 
   try {
-    const [profiles, stats, logbooks, courses, enrolments] = await Promise.all([
+    const [profiles, stats, logbooks, courses, enrolments, programmes, years, levels, studentRecords, studentEnrolments] = await Promise.all([
       getProfiles(),
       fetchLogbookStats({}),
       getAllLogbooks({ limit: 200 }),
       getCourses({ activeOnly: false }).catch(() => []),
       getAllEnrolments().catch(() => []),
+      getAcademicProgrammes({ activeOnly: false }).catch(() => []),
+      getAcademicYears({ activeOnly: false }).catch(() => []),
+      getAcademicLevels({ activeOnly: false }).catch(() => []),
+      getStudentRecords({}).catch(() => []),
+      getAllStudentEnrolments().catch(() => []),
     ]);
 
     const students = profiles.filter((p) => p.role === 'student');
@@ -449,6 +478,347 @@ async function init() {
     });
 
     refreshApprovalViews();
+
+    // -----------------------------------------------------------------------
+    // Academic management, official records and academic enrolments
+    // -----------------------------------------------------------------------
+    const academicStatus = document.getElementById('academic-status');
+    const programmesBody = document.getElementById('programmes-table-body');
+    const yearsBody = document.getElementById('years-table-body');
+    const levelsBody = document.getElementById('levels-table-body');
+    const mappingSelect = document.getElementById('mapping-programme-select');
+    const courseAssignList = document.getElementById('course-assign-list');
+    const programmeCoursesBody = document.getElementById('programme-courses-body');
+    const recordsBody = document.getElementById('records-table-body');
+    const recordSearch = document.getElementById('record-search');
+    const recordForm = document.getElementById('record-form');
+    const recordStatus = document.getElementById('record-status');
+    const academicEnrolmentsBody = document.getElementById('student-academic-enrolments-body');
+    const academicEnrolmentForm = document.getElementById('enrolment-form');
+    const academicEnrolmentStatus = document.getElementById('academic-enrolment-status');
+
+    const enrolmentCourseMap = new Map();
+    await Promise.all(studentEnrolments.map(async (item) => {
+      enrolmentCourseMap.set(item.id, await getEnrolmentCourses(item.id).catch(() => []));
+    }));
+    let programmeCourses = [];
+
+    function fillSelect(element, items, valueKey, labelFn, placeholder) {
+      if (!element) return;
+      const first = element.options[0]?.outerHTML || `<option value="">${escapeHtml(placeholder)}</option>`;
+      element.innerHTML = first + items.map((item) => `<option value="${escapeHtml(item[valueKey])}">${escapeHtml(labelFn(item))}</option>`).join('');
+    }
+
+    function activeBadge(active) {
+      return statusBadge(active ? 'Approved' : 'Rejected', active ? 'Active' : 'Inactive');
+    }
+
+    function renderAcademicTables() {
+      if (programmesBody) {
+        programmesBody.innerHTML = programmes.length ? programmes.map((item) => `
+          <tr class="hover:bg-slate-50/60">
+            <td class="p-3 font-semibold text-slate-900">${escapeHtml(item.code)}</td>
+            <td class="p-3 text-slate-700">${escapeHtml(item.name)}${item.department ? `<p class="text-xs text-slate-500">${escapeHtml(item.department)}</p>` : ''}</td>
+            <td class="p-3 text-right"><button type="button" data-programme-action="toggle" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">${item.isActive ? 'Deactivate' : 'Activate'}</button></td>
+          </tr>`).join('') : `<tr><td class="p-3 text-slate-500" colspan="3">No programmes yet. Run academic_schema.sql or add one above.</td></tr>`;
+      }
+      if (yearsBody) {
+        yearsBody.innerHTML = years.length ? years.map((item) => `
+          <tr class="hover:bg-slate-50/60">
+            <td class="p-3 font-semibold text-slate-900">${escapeHtml(item.label)}</td>
+            <td class="p-3 text-slate-600 text-xs">${escapeHtml(item.startDate || '—')} – ${escapeHtml(item.endDate || '—')}</td>
+            <td class="p-3 text-right"><button type="button" data-year-action="toggle" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">${item.isActive ? 'Deactivate' : 'Activate'}</button></td>
+          </tr>`).join('') : `<tr><td class="p-3 text-slate-500" colspan="3">No academic years yet.</td></tr>`;
+      }
+      if (levelsBody) {
+        levelsBody.innerHTML = levels.length ? levels.map((item) => `
+          <tr class="hover:bg-slate-50/60">
+            <td class="p-3 font-semibold text-slate-900">${escapeHtml(item.code)}</td>
+            <td class="p-3 text-slate-700">${escapeHtml(item.name)}</td>
+            <td class="p-3 text-right"><button type="button" data-level-action="toggle" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">${item.isActive ? 'Deactivate' : 'Activate'}</button></td>
+          </tr>`).join('') : `<tr><td class="p-3 text-slate-500" colspan="3">No academic levels yet.</td></tr>`;
+      }
+      const programmeOptions = programmes.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.code)} — ${escapeHtml(item.name)}</option>`).join('');
+      if (mappingSelect) mappingSelect.innerHTML = `<option value="">Select a programme</option>${programmeOptions}`;
+      fillSelect(document.getElementById('record-programme'), programmes, 'id', (item) => `${item.code} — ${item.name}`, 'Programme (optional)');
+      fillSelect(document.getElementById('enrol-programme'), programmes, 'id', (item) => `${item.code} — ${item.name}`, 'Programme');
+      fillSelect(document.getElementById('enrol-year'), years, 'id', (item) => item.label, 'Academic year');
+      fillSelect(document.getElementById('enrol-level'), levels, 'id', (item) => `${item.code} — ${item.name}`, 'Level');
+      fillSelect(document.getElementById('enrol-student'), students.filter((p) => p.status === 'Approved'), 'id', (p) => `${p.fullname} (${p.regno || p.email})`, 'Select student');
+    }
+
+    async function renderProgrammeCourses() {
+      if (!programmeCoursesBody) return;
+      const programmeId = mappingSelect?.value;
+      if (!programmeId) {
+        if (programmeCoursesBody) programmeCoursesBody.innerHTML = `<tr><td class="p-3 text-slate-500" colspan="4">Select a programme.</td></tr>`;
+        if (courseAssignList) courseAssignList.innerHTML = '';
+        return;
+      }
+      programmeCourses = await getProgrammeCourses(programmeId).catch(() => []);
+      if (courseAssignList) {
+        courseAssignList.innerHTML = courses.length ? courses.map((course) => {
+          const assigned = programmeCourses.some((item) => item.courseId === course.id);
+          return `<button type="button" data-assign-course="${escapeHtml(course.id)}" class="px-3 py-1.5 rounded-lg border text-xs font-semibold ${assigned ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}">${assigned ? '✓ ' : '+ '}${escapeHtml(course.code)}</button>`;
+        }).join('') : `<span class="text-xs text-slate-500">No courses available. Add courses in the Courses tab.</span>`;
+      }
+      programmeCoursesBody.innerHTML = programmeCourses.length ? programmeCourses.map((item) => `
+        <tr class="hover:bg-slate-50/60">
+          <td class="p-3 font-semibold text-slate-900">${escapeHtml(item.code)}</td>
+          <td class="p-3 text-slate-700">${escapeHtml(item.name)}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(item.department || '—')}</td>
+          <td class="p-3 text-right"><button type="button" data-remove-programme-course="${escapeHtml(item.courseId)}" class="px-2.5 py-1 rounded-lg border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50">Remove</button></td>
+        </tr>`).join('') : `<tr><td class="p-3 text-slate-500" colspan="4">No courses assigned to this programme.</td></tr>`;
+    }
+
+    function renderRecords() {
+      if (!recordsBody) return;
+      const term = String(recordSearch?.value || '').trim().toLowerCase();
+      const list = studentRecords.filter((item) => !term || item.regno.toLowerCase().includes(term) || item.fullname.toLowerCase().includes(term));
+      setText('records-count', String(studentRecords.length));
+      recordsBody.innerHTML = list.length ? list.map((item) => `
+        <tr class="hover:bg-slate-50/60">
+          <td class="p-4 font-semibold text-slate-900">${escapeHtml(item.regno)}</td>
+          <td class="p-4 text-slate-700">${escapeHtml(item.fullname)}</td>
+          <td class="p-4 text-slate-600">${escapeHtml(item.programmeName || '—')}</td>
+          <td class="p-4 text-slate-600">${escapeHtml(item.intakeYear || '—')}</td>
+          <td class="p-4 text-slate-600">${escapeHtml(item.email || '—')}</td>
+          <td class="p-4">${activeBadge(item.isActive)}</td>
+          <td class="p-4 text-right"><button type="button" data-record-action="toggle" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">${item.isActive ? 'Deactivate' : 'Activate'}</button></td>
+        </tr>`).join('') : `<tr><td class="p-4 text-slate-500" colspan="7">${term ? 'No records match your search.' : 'No official records yet. Run academic_schema.sql or add one above.'}</td></tr>`;
+    }
+
+    function renderAcademicEnrolments() {
+      if (!academicEnrolmentsBody) return;
+      setText('academic-enrolment-count', String(studentEnrolments.length));
+      academicEnrolmentsBody.innerHTML = studentEnrolments.length ? studentEnrolments.map((item) => {
+        const assigned = enrolmentCourseMap.get(item.id) || [];
+        const actions = item.status === 'Pending' ? `
+          <div class="flex justify-end gap-2 flex-wrap mb-2">
+            <button type="button" data-ae-action="approve" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve</button>
+            <button type="button" data-ae-action="reject" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50">Reject</button>
+          </div>` : '';
+        const coursePicker = item.status === 'Approved' ? `
+          <div class="flex gap-2 mt-2">
+            <select data-ae-course="${escapeHtml(item.id)}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs min-w-[130px]"><option value="">Assign course…</option>${courses.filter((c) => c.isActive).map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.code)} — ${escapeHtml(c.name)}</option>`).join('')}</select>
+            <button type="button" data-ae-action="assign" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700">Assign</button>
+          </div>` : '';
+        return `
+          <tr class="hover:bg-slate-50/60 align-top">
+            <td class="p-4"><span class="font-medium text-slate-900">${escapeHtml(item.studentName || 'Student')}</span><p class="text-xs text-slate-500">${escapeHtml(item.studentRegno || item.studentEmail || '')}</p></td>
+            <td class="p-4 text-slate-700"><span class="font-medium">${escapeHtml(item.programmeName)}</span><p class="text-xs text-slate-500">${escapeHtml(item.academicYear || '—')} · ${escapeHtml(item.levelName || item.levelCode || '—')}${item.isCurrent ? ' · Current' : ''}</p></td>
+            <td class="p-4">${statusBadge(item.status)}${item.reviewerComment ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(item.reviewerComment)}</p>` : ''}</td>
+            <td class="p-4">
+              ${assigned.length ? assigned.map((c) => `<div class="flex items-center gap-2 mb-1"><span class="text-xs text-slate-700">${escapeHtml(c.code)} — ${escapeHtml(c.name)}</span><button type="button" data-ae-action="unassign" data-id="${escapeHtml(item.id)}" data-course="${escapeHtml(c.courseId)}" class="text-rose-600 text-xs hover:underline">Remove</button></div>`).join('') : '<span class="text-xs text-slate-400">No courses assigned</span>'}
+              ${coursePicker}
+            </td>
+            <td class="p-4 text-slate-500 text-xs">${escapeHtml(formatDate(item.createdAt))}</td>
+            <td class="p-4 text-right">${actions}${item.status !== 'Pending' ? '<span class="text-xs text-slate-400">Reviewed</span>' : ''}</td>
+          </tr>`;
+      }).join('') : `<tr><td class="p-4 text-slate-500" colspan="6">No enrolments yet. Create one above, or run academic_schema.sql if the tables are missing.</td></tr>`;
+    }
+
+    function refreshAcademicViews() {
+      const selectedProgramme = mappingSelect?.value || '';
+      renderAcademicTables();
+      if (mappingSelect && selectedProgramme) mappingSelect.value = selectedProgramme;
+      renderRecords();
+      renderAcademicEnrolments();
+      renderProgrammeCourses();
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    // Academic reference forms
+    document.getElementById('programme-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setBlockStatus(academicStatus, 'Adding programme…', 'info');
+      const { data, error } = await adminCreateProgramme({
+        code: document.getElementById('programme-code')?.value,
+        name: document.getElementById('programme-name')?.value,
+        department: document.getElementById('programme-department')?.value,
+      });
+      if (error) return setBlockStatus(academicStatus, error);
+      programmes.push(data);
+      programmes.sort((a, b) => a.code.localeCompare(b.code));
+      event.target.reset();
+      setBlockStatus(academicStatus, `Programme ${data.code} added.`, 'success');
+      refreshAcademicViews();
+    });
+
+    document.getElementById('year-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setBlockStatus(academicStatus, 'Adding academic year…', 'info');
+      const { data, error } = await adminCreateAcademicYear({
+        label: document.getElementById('year-label')?.value,
+        startDate: document.getElementById('year-start')?.value,
+        endDate: document.getElementById('year-end')?.value,
+      });
+      if (error) return setBlockStatus(academicStatus, error);
+      years.unshift(data);
+      event.target.reset();
+      setBlockStatus(academicStatus, `Academic year ${data.label} added.`, 'success');
+      refreshAcademicViews();
+    });
+
+    document.getElementById('level-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setBlockStatus(academicStatus, 'Adding level…', 'info');
+      const { data, error } = await adminCreateAcademicLevel({
+        code: document.getElementById('level-code')?.value,
+        name: document.getElementById('level-name')?.value,
+        sortOrder: document.getElementById('level-sort')?.value,
+      });
+      if (error) return setBlockStatus(academicStatus, error);
+      levels.push(data);
+      levels.sort((a, b) => a.sortOrder - b.sortOrder);
+      event.target.reset();
+      setBlockStatus(academicStatus, `Level ${data.code} added.`, 'success');
+      refreshAcademicViews();
+    });
+
+    programmesBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-programme-action]');
+      if (!button) return;
+      const item = programmes.find((p) => p.id === button.dataset.id);
+      if (!item) return;
+      const { data, error } = await adminSetProgrammeActive({ id: item.id, isActive: !item.isActive });
+      if (error) return setBlockStatus(academicStatus, error);
+      item.isActive = data.isActive;
+      refreshAcademicViews();
+    });
+    yearsBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-year-action]');
+      if (!button) return;
+      const item = years.find((p) => p.id === button.dataset.id);
+      if (!item) return;
+      const { data, error } = await adminSetAcademicYearActive({ id: item.id, isActive: !item.isActive });
+      if (error) return setBlockStatus(academicStatus, error);
+      item.isActive = data.isActive;
+      refreshAcademicViews();
+    });
+    levelsBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-level-action]');
+      if (!button) return;
+      const item = levels.find((p) => p.id === button.dataset.id);
+      if (!item) return;
+      const { data, error } = await adminSetAcademicLevelActive({ id: item.id, isActive: !item.isActive });
+      if (error) return setBlockStatus(academicStatus, error);
+      item.isActive = data.isActive;
+      refreshAcademicViews();
+    });
+
+    mappingSelect?.addEventListener('change', renderProgrammeCourses);
+    courseAssignList?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-assign-course]');
+      if (!button || !mappingSelect.value) return;
+      const { error } = await adminAssignCourseToProgramme({ programmeId: mappingSelect.value, courseId: button.dataset.assignCourse });
+      if (error) return setBlockStatus(academicStatus, error);
+      await renderProgrammeCourses();
+    });
+    programmeCoursesBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-remove-programme-course]');
+      if (!button || !mappingSelect.value) return;
+      const { error } = await adminRemoveCourseFromProgramme({ programmeId: mappingSelect.value, courseId: button.dataset.removeProgrammeCourse });
+      if (error) return setBlockStatus(academicStatus, error);
+      await renderProgrammeCourses();
+    });
+
+    // Official student records
+    recordSearch?.addEventListener('input', renderRecords);
+    recordForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setBlockStatus(recordStatus, 'Adding record…', 'info');
+      const { data, error } = await adminCreateStudentRecord({
+        regno: document.getElementById('record-regno')?.value,
+        fullname: document.getElementById('record-name')?.value,
+        programmeId: document.getElementById('record-programme')?.value,
+        intakeYear: document.getElementById('record-intake')?.value,
+        email: document.getElementById('record-email')?.value,
+      });
+      if (error) return setBlockStatus(recordStatus, error);
+      studentRecords.push(data);
+      studentRecords.sort((a, b) => a.regno.localeCompare(b.regno));
+      event.target.reset();
+      setBlockStatus(recordStatus, `Official record for ${data.regno} added.`, 'success');
+      refreshAcademicViews();
+    });
+    recordsBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-record-action]');
+      if (!button) return;
+      const item = studentRecords.find((p) => p.id === button.dataset.id);
+      if (!item) return;
+      const { data, error } = await adminSetStudentRecordActive({ id: item.id, isActive: !item.isActive });
+      if (error) return setBlockStatus(recordStatus, error);
+      item.isActive = data.isActive;
+      refreshAcademicViews();
+    });
+
+    // Academic enrolments
+    academicEnrolmentForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setBlockStatus(academicEnrolmentStatus, 'Creating enrolment…', 'info');
+      const { data, error } = await adminCreateStudentEnrolment({
+        studentId: document.getElementById('enrol-student')?.value,
+        programmeId: document.getElementById('enrol-programme')?.value,
+        academicYearId: document.getElementById('enrol-year')?.value,
+        levelId: document.getElementById('enrol-level')?.value,
+      });
+      if (error) return setBlockStatus(academicEnrolmentStatus, error);
+      const chosenProgramme = programmes.find((p) => p.id === document.getElementById('enrol-programme')?.value);
+      const chosenStudent = students.find((p) => p.id === document.getElementById('enrol-student')?.value);
+      data.programmeName = chosenProgramme?.name || data.programmeName;
+      data.programmeCode = chosenProgramme?.code || data.programmeCode;
+      data.studentName = chosenStudent?.fullname || data.studentName;
+      data.studentRegno = chosenStudent?.regno || data.studentRegno;
+      studentEnrolments.unshift(data);
+      enrolmentCourseMap.set(data.id, []);
+      setBlockStatus(academicEnrolmentStatus, `Enrolment created for ${data.studentName || 'student'}.`, 'success');
+      refreshAcademicViews();
+    });
+    academicEnrolmentsBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-ae-action]');
+      if (!button) return;
+      const id = button.dataset.id;
+      const item = studentEnrolments.find((e) => e.id === id);
+      if (!item) return;
+      const action = button.dataset.aeAction;
+      if (action === 'approve' || action === 'reject') {
+        const note = action === 'reject'
+          ? (prompt('Reason for rejection (required):') || '')
+          : 'Verified by administrator.';
+        if (action === 'reject' && !note.trim()) return setBlockStatus(academicEnrolmentStatus, 'A reason is required to reject an enrolment.');
+        const { data, error } = await adminSetStudentEnrolmentStatus({ id, status: action === 'approve' ? 'Approved' : 'Rejected', comment: note });
+        if (error) return setBlockStatus(academicEnrolmentStatus, error);
+        item.status = data.status;
+        item.isCurrent = data.isCurrent;
+        item.reviewerComment = data.reviewerComment;
+        item.verifiedAt = data.verifiedAt;
+        studentEnrolments.forEach((other) => { if (other.id !== id) other.isCurrent = false; });
+        setBlockStatus(academicEnrolmentStatus, `Enrolment ${action === 'approve' ? 'approved' : 'rejected'}.`, 'success');
+        refreshAcademicViews();
+        return;
+      }
+      if (action === 'assign') {
+        const courseId = academicEnrolmentsBody.querySelector(`[data-ae-course="${id}"]`)?.value;
+        if (!courseId) return setBlockStatus(academicEnrolmentStatus, 'Choose a course to assign.');
+        const { data, error } = await adminAssignCourseToEnrolment({ enrolmentId: id, courseId });
+        if (error) return setBlockStatus(academicEnrolmentStatus, error);
+        const list = enrolmentCourseMap.get(id) || [];
+        if (!list.some((c) => c.courseId === data.courseId)) list.push(data);
+        enrolmentCourseMap.set(id, list);
+        setBlockStatus(academicEnrolmentStatus, `Course ${data.code} assigned.`, 'success');
+        refreshAcademicViews();
+        return;
+      }
+      if (action === 'unassign') {
+        const { error } = await adminRemoveCourseFromEnrolment({ enrolmentId: id, courseId: button.dataset.course });
+        if (error) return setBlockStatus(academicEnrolmentStatus, error);
+        enrolmentCourseMap.set(id, (enrolmentCourseMap.get(id) || []).filter((c) => c.courseId !== button.dataset.course));
+        refreshAcademicViews();
+      }
+    });
+
+    refreshAcademicViews();
 
     // System data inventory (admin-appropriate: counts, not review actions)
     if (systemStats) {

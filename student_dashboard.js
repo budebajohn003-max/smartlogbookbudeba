@@ -3,6 +3,7 @@ import {
   logoutUser,
   getMyLogbooks,
   getMyEnrolments,
+  getMyStudentEnrolments,
   getLandingPage,
   escapeHtml,
   formatDate,
@@ -21,7 +22,27 @@ if (!currentUser) {
 }
 
 async function checkEnrolmentAndRender(user) {
+  // Prefer the new academic enrolment when the module is deployed.
+  let academicChecked = false;
   try {
+    const academic = await getMyStudentEnrolments(user.id);
+    academicChecked = true;
+    if (academic.length) {
+      if (!academic.some((item) => item.isCurrent && item.status === 'Approved')) {
+        window.location.replace('my_academic.html');
+        return;
+      }
+      renderStudentDashboard(user);
+      return;
+    }
+    // Module is live, but the admin has not created an enrolment yet.
+    window.location.replace('my_academic.html');
+    return;
+  } catch (error) {
+    console.info('Academic enrolment module not available yet; checking course requests.', error);
+  }
+  // Backwards compatibility with the course-request enrolment flow.
+  if (!academicChecked) try {
     const enrolments = await getMyEnrolments(user.id);
     if (!enrolments.some((item) => item.status === 'Approved')) {
       window.location.replace('my_enrolment.html');

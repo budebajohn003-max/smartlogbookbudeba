@@ -56,6 +56,9 @@ function profileFromRow(row) {
     role: normalizeRole(row.role),
     status: row.account_status || 'Approved',
     statusNote: row.account_status_note || '',
+    verificationRequestedAt: row.verification_requested_at || null,
+    verifiedAt: row.verified_at || null,
+    verificationNote: row.verification_note || '',
     createdAt: row.created_at || null,
   };
 }
@@ -92,7 +95,7 @@ export async function getCurrentUser() {
   if (error || !user) return null;
   let { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, account_status, account_status_note, created_at')
+    .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_requested_at, verified_by, verified_at, verification_note, created_at')
     .eq('id', user.id)
     .maybeSingle();
   if (profileError) {
@@ -118,6 +121,9 @@ export async function getCurrentUser() {
     role: 'student',
     status: 'Approved',
     statusNote: '',
+    verificationRequestedAt: null,
+    verifiedAt: null,
+    verificationNote: '',
     createdAt: user.created_at || null,
   };
 }
@@ -127,6 +133,22 @@ export async function registerUser({ fullname, regno, email, password }) {
     return { data: null, error: 'All fields are required.' };
   }
   const cleanEmail = email.trim().toLowerCase();
+  // When academic_schema.sql is applied, signup is checked against the official roster.
+  // If the RPC is not deployed yet, registration keeps working unchanged.
+  const { data: official, error: lookupError } = await supabase.rpc('lookup_student_record', {
+    p_regno: regno.trim(),
+    p_full_name: fullname.trim(),
+  });
+  if (!lookupError) {
+    const matched = (official || []).some((row) => row.found === true);
+    if (!matched) {
+      return {
+        data: null,
+        error: 'Your registration number and full name do not match the official student records. Check the spelling or contact the administrator.',
+      };
+    }
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: cleanEmail,
     password,
@@ -154,6 +176,8 @@ export async function loginUser({ email, password }) {
       regno: data.user.user_metadata?.registration_number || '',
       email: data.user.email || '',
       role: 'student',
+      status: 'Approved',
+      statusNote: '',
       createdAt: data.user.created_at || null,
     },
     error: null,
@@ -173,12 +197,33 @@ export async function createLogbookEntry(entry, photoFile = null) {
   if (String(currentUser.status || 'Approved').trim().toLowerCase() !== 'approved') {
     return { data: null, error: 'Your registration is awaiting administrator approval. You cannot submit logbooks yet.' };
   }
-  const enrolments = await getMyEnrolments(currentUser.id);
-  if (!enrolments.some((item) => item.status === 'Approved')) {
-    return { data: null, error: 'You need an administrator-approved course enrolment before submitting logbooks. Open My Enrolment first.' };
+  const gate = await canSubmitLogbook();
+  if (!gate.error && !gate.allowed) {
+    return { data: null, error: 'Your registration and academic enrolment must both be verified before you can submit logbooks.' };
+  }
+  if (gate.error) {
+    const enrolments = await getMyEnrolments(currentUser.id);
+    if (!enrolments.some((item) => item.status === 'Approved')) {
+      return { data: null, error: 'You need an administrator-approved course enrolment before submitting logbooks. Open My Enrolment first.' };
+    }
   }
   if (!entry?.date || !entry?.activities?.trim()) {
     return { data: null, error: 'Date and activities are required.' };
+  }
+
+  // Attach the verified academic enrolment when the new module is deployed.
+  let academicContext = {};
+  if (!gate.error) {
+    try {
+      const academic = await getMyStudentEnrolments(currentUser.id);
+      const current = academic.find((item) => item.isCurrent && item.status === 'Approved');
+      if (current) {
+        const assigned = await getEnrolmentCourses(current.id);
+        academicContext = { enrolment_id: current.id, course_id: assigned[0]?.courseId || null };
+      }
+    } catch (error) {
+      console.error('Unable to attach academic enrolment to logbook:', error);
+    }
   }
 
   try {
@@ -195,6 +240,7 @@ export async function createLogbookEntry(entry, photoFile = null) {
         photo_name: photo?.name || null,
         photo_url: photo?.url || null,
         cloudinary_public_id: photo?.publicId || null,
+        ...academicContext,
       })
       .select('*, profiles!logbook_entries_user_id_fkey(full_name, email)')
       .single();
@@ -308,7 +354,7 @@ export async function getAllLogbooks({ status = null, limit = 200 } = {}) {
 export async function getProfiles() {
   let { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, account_status, account_status_note, created_at')
+    .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_requested_at, verified_at, verification_note, created_at')
     .order('created_at', { ascending: false });
   if (error) {
     const fallback = await supabase
@@ -444,3 +490,357 @@ export async function adminReviewEnrolment({ id, status, comment }) {
   });
   return { data: data ? enrolmentFromRow(data) : null, error: error?.message || null };
 }
+
+
+// ---------------------------------------------------------------------------
+// Academic management, official student records and enrolments
+// ---------------------------------------------------------------------------
+function programmeFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    code: row.code || '',
+    name: row.name || '',
+    department: row.department || '',
+    description: row.description || '',
+    isActive: Boolean(row.is_active),
+    createdAt: row.created_at || null,
+  };
+}
+
+function academicYearFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    label: row.label || '',
+    startDate: row.start_date || null,
+    endDate: row.end_date || null,
+    isActive: Boolean(row.is_active),
+  };
+}
+
+function academicLevelFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    code: row.code || '',
+    name: row.name || '',
+    sortOrder: Number(row.sort_order || 0),
+    isActive: Boolean(row.is_active),
+  };
+}
+
+function studentRecordFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    regno: row.registration_number || '',
+    fullname: row.full_name || '',
+    programmeId: row.programme_id || null,
+    programmeCode: row.academic_programmes?.code || '',
+    programmeName: row.academic_programmes?.name || '',
+    intakeYear: row.intake_year || '',
+    email: row.email || '',
+    isActive: Boolean(row.is_active),
+  };
+}
+
+function studentEnrolmentFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    studentId: row.student_id,
+    programmeId: row.programme_id || null,
+    academicYearId: row.academic_year_id || null,
+    levelId: row.level_id || null,
+    programmeCode: row.academic_programmes?.code || '',
+    programmeName: row.academic_programmes?.name || 'Unknown programme',
+    academicYear: row.academic_years?.label || '',
+    levelCode: row.academic_levels?.code || '',
+    levelName: row.academic_levels?.name || '',
+    status: row.status || 'Pending',
+    reviewerComment: row.reviewer_comment || '',
+    verifiedAt: row.verified_at || null,
+    isCurrent: Boolean(row.is_current),
+    createdAt: row.created_at || null,
+    studentName: row.profiles?.full_name || '',
+    studentEmail: row.profiles?.email || '',
+    studentRegno: row.profiles?.registration_number || '',
+  };
+}
+
+function enrolmentCourseFromRow(row) {
+  if (!row) return null;
+  return {
+    enrolmentId: row.enrolment_id,
+    courseId: row.course_id,
+    code: row.courses?.code || '',
+    name: row.courses?.name || 'Unknown course',
+    department: row.courses?.department || '',
+    assignedAt: row.assigned_at || null,
+  };
+}
+
+export async function getAcademicProgrammes({ activeOnly = false } = {}) {
+  let query = supabase
+    .from('academic_programmes')
+    .select('id, code, name, department, description, is_active, created_at')
+    .order('code', { ascending: true });
+  if (activeOnly) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(programmeFromRow);
+}
+
+export async function getAcademicYears({ activeOnly = false } = {}) {
+  let query = supabase
+    .from('academic_years')
+    .select('id, label, start_date, end_date, is_active')
+    .order('label', { ascending: false });
+  if (activeOnly) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(academicYearFromRow);
+}
+
+export async function getAcademicLevels({ activeOnly = false } = {}) {
+  let query = supabase
+    .from('academic_levels')
+    .select('id, code, name, sort_order, is_active')
+    .order('sort_order', { ascending: true });
+  if (activeOnly) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(academicLevelFromRow);
+}
+
+export async function getStudentRecords({ search = '' } = {}) {
+  const term = String(search || '').trim().replace(/[%,()]/g, ' ');
+  let query = supabase
+    .from('student_records')
+    .select('id, registration_number, full_name, programme_id, intake_year, email, is_active, created_at, academic_programmes(code, name)')
+    .order('registration_number', { ascending: true });
+  if (term) query = query.or(`registration_number.ilike.%${term}%,full_name.ilike.%${term}%`);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(studentRecordFromRow);
+}
+
+export async function getOfficialStudentRecord(regno) {
+  if (!regno) return null;
+  const { data, error } = await supabase
+    .from('student_records')
+    .select('id, registration_number, full_name, programme_id, intake_year, email, is_active, academic_programmes(code, name)')
+    .eq('registration_number', regno.trim())
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return data?.length ? studentRecordFromRow(data[0]) : null;
+}
+
+const STUDENT_ENROLMENT_SELECT = 'id, student_id, programme_id, academic_year_id, level_id, status, reviewer_comment, verified_by, verified_at, is_current, created_at, academic_programmes(code, name), academic_years(label), academic_levels(code, name), profiles!student_enrolments_student_id_fkey(full_name, email, registration_number)';
+
+export async function getStudentEnrolments({ studentId = null } = {}) {
+  let query = supabase
+    .from('student_enrolments')
+    .select(STUDENT_ENROLMENT_SELECT)
+    .order('created_at', { ascending: false });
+  if (studentId) query = query.eq('student_id', studentId);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(studentEnrolmentFromRow);
+}
+
+export async function getMyStudentEnrolments(userId) {
+  return getStudentEnrolments({ studentId: userId });
+}
+
+export async function getAllStudentEnrolments() {
+  return getStudentEnrolments({});
+}
+
+export async function getEnrolmentCourses(enrolmentId) {
+  if (!enrolmentId) return [];
+  const { data, error } = await supabase
+    .from('enrolment_courses')
+    .select('enrolment_id, course_id, assigned_at, courses(code, name, department)')
+    .eq('enrolment_id', enrolmentId)
+    .order('assigned_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map(enrolmentCourseFromRow);
+}
+
+export async function getProgrammeCourses(programmeId) {
+  if (!programmeId) return [];
+  const { data, error } = await supabase
+    .from('programme_courses')
+    .select('programme_id, course_id, is_core, created_at, courses(code, name, department)')
+    .eq('programme_id', programmeId);
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => ({
+    programmeId: row.programme_id,
+    courseId: row.course_id,
+    isCore: Boolean(row.is_core),
+    code: row.courses?.code || '',
+    name: row.courses?.name || '',
+    department: row.courses?.department || '',
+  }));
+}
+
+export async function canSubmitLogbook() {
+  const { data, error } = await supabase.rpc('can_submit_logbook');
+  return { allowed: Boolean(data), error: error?.message || null };
+}
+
+export async function lookupStudentRecord({ regno, fullname }) {
+  const { data, error } = await supabase.rpc('lookup_student_record', {
+    p_regno: regno?.trim() || '',
+    p_full_name: fullname?.trim() || '',
+  });
+  if (error) throw new Error(error.message);
+  return (data || [])[0] || { found: false, registration_number: null, full_name: null, programme_name: null };
+}
+
+// Admin writes for academic reference data are protected by RLS admin policies.
+export async function adminCreateProgramme({ code, name, department, description }) {
+  const { data, error } = await supabase
+    .from('academic_programmes')
+    .insert({
+      code: code?.trim().toUpperCase() || '',
+      name: name?.trim() || '',
+      department: department?.trim() || null,
+      description: description?.trim() || null,
+    })
+    .select('id, code, name, department, description, is_active, created_at')
+    .single();
+  return { data: data ? programmeFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetProgrammeActive({ id, isActive }) {
+  const { data, error } = await supabase
+    .from('academic_programmes')
+    .update({ is_active: Boolean(isActive) })
+    .eq('id', id)
+    .select('id, code, name, department, description, is_active, created_at')
+    .single();
+  return { data: data ? programmeFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminCreateAcademicYear({ label, startDate, endDate }) {
+  const { data, error } = await supabase
+    .from('academic_years')
+    .insert({ label: label?.trim() || '', start_date: startDate || null, end_date: endDate || null })
+    .select('id, label, start_date, end_date, is_active')
+    .single();
+  return { data: data ? academicYearFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetAcademicYearActive({ id, isActive }) {
+  const { data, error } = await supabase
+    .from('academic_years')
+    .update({ is_active: Boolean(isActive) })
+    .eq('id', id)
+    .select('id, label, start_date, end_date, is_active')
+    .single();
+  return { data: data ? academicYearFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminCreateAcademicLevel({ code, name, sortOrder }) {
+  const { data, error } = await supabase
+    .from('academic_levels')
+    .insert({ code: code?.trim().toUpperCase() || '', name: name?.trim() || '', sort_order: Number(sortOrder || 0) })
+    .select('id, code, name, sort_order, is_active')
+    .single();
+  return { data: data ? academicLevelFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetAcademicLevelActive({ id, isActive }) {
+  const { data, error } = await supabase
+    .from('academic_levels')
+    .update({ is_active: Boolean(isActive) })
+    .eq('id', id)
+    .select('id, code, name, sort_order, is_active')
+    .single();
+  return { data: data ? academicLevelFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminAssignCourseToProgramme({ programmeId, courseId, isCore }) {
+  const { error } = await supabase
+    .from('programme_courses')
+    .upsert({ programme_id: programmeId, course_id: courseId, is_core: Boolean(isCore) }, { onConflict: 'programme_id,course_id' });
+  return { error: error?.message || null };
+}
+
+export async function adminRemoveCourseFromProgramme({ programmeId, courseId }) {
+  const { error } = await supabase
+    .from('programme_courses')
+    .delete()
+    .eq('programme_id', programmeId)
+    .eq('course_id', courseId);
+  return { error: error?.message || null };
+}
+
+export async function adminCreateStudentRecord({ regno, fullname, programmeId, intakeYear, email }) {
+  const { data, error } = await supabase
+    .from('student_records')
+    .insert({
+      registration_number: regno?.trim().toUpperCase() || '',
+      full_name: fullname?.trim() || '',
+      programme_id: programmeId || null,
+      intake_year: intakeYear?.trim() || null,
+      email: email?.trim().toLowerCase() || null,
+    })
+    .select('id, registration_number, full_name, programme_id, intake_year, email, is_active, created_at, academic_programmes(code, name)')
+    .single();
+  return { data: data ? studentRecordFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetStudentRecordActive({ id, isActive }) {
+  const { data, error } = await supabase
+    .from('student_records')
+    .update({ is_active: Boolean(isActive) })
+    .eq('id', id)
+    .select('id, registration_number, full_name, programme_id, intake_year, email, is_active, created_at, academic_programmes(code, name)')
+    .single();
+  return { data: data ? studentRecordFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminCreateStudentEnrolment({ studentId, programmeId, academicYearId, levelId }) {
+  const { data, error } = await supabase.rpc('create_student_enrolment', {
+    p_student_id: studentId,
+    p_programme_id: programmeId,
+    p_academic_year_id: academicYearId,
+    p_level_id: levelId,
+  });
+  return { data: data ? studentEnrolmentFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetStudentEnrolmentStatus({ id, status, comment }) {
+  const normalized = String(status || '').trim();
+  if (!['Approved', 'Rejected'].includes(normalized)) {
+    return { data: null, error: 'Invalid enrolment status.' };
+  }
+  const { data, error } = await supabase.rpc('admin_set_enrolment_status', {
+    p_enrolment_id: id,
+    new_status: normalized,
+    new_comment: comment?.trim() || null,
+  });
+  return { data: data ? studentEnrolmentFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminAssignCourseToEnrolment({ enrolmentId, courseId }) {
+  const { data, error } = await supabase.rpc('admin_assign_course_to_enrolment', {
+    p_enrolment_id: enrolmentId,
+    p_course_id: courseId,
+  });
+  return { data: data ? enrolmentCourseFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminRemoveCourseFromEnrolment({ enrolmentId, courseId }) {
+  const { error } = await supabase
+    .from('enrolment_courses')
+    .delete()
+    .eq('enrolment_id', enrolmentId)
+    .eq('course_id', courseId);
+  return { error: error?.message || null };
+}
+

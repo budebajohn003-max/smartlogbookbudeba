@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Your verified academic profile, enrolment and assigned courses.">
+  <title>My Academic | Smart Logbook</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .summary-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,.05); }
+    .summary-card p { margin: 0 0 6px; color: #64748b; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .summary-card h3 { margin: 0; color: #0f172a; font-size: 1.05rem; }
+    .summary-card small { color: #64748b; display: block; margin-top: 4px; }
+    .profile-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .profile-item { padding: 12px 14px; border: 1px solid #f1f5f9; border-radius: 10px; background: #f8fafc; }
+    .profile-item span { display: block; color: #64748b; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .profile-item strong { display: block; margin-top: 4px; color: #0f172a; font-size: .96rem; }
+    .course-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; }
+    .course-row:last-child { border-bottom: none; }
+    .course-row strong { color: #0f172a; }
+    .course-row small { color: #64748b; display: block; margin-top: 3px; }
+    .notice { border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; font-size: .92rem; line-height: 1.5; }
+    .notice.pending { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .notice.approved { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .notice.rejected { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .page-status { margin-bottom: 16px; padding: 12px 14px; border-radius: 8px; font-size: .92rem; display: none; }
+    .page-status.show { display: block; }
+    .page-status.error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .quick-actions a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem; }
+    .quick-actions a.secondary { background: #f1f5f9; color: #1e293b; }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <div class="mobile-topbar">
+      <div class="brand"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Smart Logbook</span></div>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    </div>
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <div class="logo">
+        <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
+        <p class="sidebar-role">Student Workspace</p>
+      </div>
+      <nav class="nav-menu" aria-label="Student navigation">
+        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-house" aria-hidden="true"></i> My Workspace</a>
+        <a href="my_academic.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
+        <a href="my_enrolment.html" class="nav-item"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Course Requests</a>
+        <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
+        <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
+        <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+        <a href="student_report.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> My Report</a>
+      </nav>
+      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <p class="eyebrow">Student dashboard</p>
+          <h1>My Academic Profile</h1>
+          <p>Verified academic information, enrolment status and courses officially assigned to you.</p>
+        </div>
+        <div class="user-profile">
+          <div class="user-meta"><span class="user-name" data-user-name>Student</span><span class="user-role" data-user-role>student</span></div>
+          <div class="avatar" data-user-avatar aria-hidden="true">ST</div>
+        </div>
+      </header>
+
+      <section class="content-body">
+        <div id="page-status" class="page-status" role="status" aria-live="polite"></div>
+        <div id="approval-banner"></div>
+
+        <div id="summary-cards" class="summary-grid">
+          <div class="summary-card"><p>Verification</p><h3>Checking…</h3></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><div><h2>Academic profile</h2><p>Your verified student record and academic placement.</p></div></div>
+          <div class="panel"><div class="panel-body"><div id="profile-details" class="profile-list"><div class="loading-block">Loading your academic profile…</div></div></div></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><div><h2>My enrolment</h2><p>Programme, academic year, level and enrolment status.</p></div></div>
+          <div class="panel"><div id="enrolment-details" class="panel-body"><div class="loading-block">Loading your enrolment…</div></div></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><div><h2>My courses</h2><p>Only courses assigned by an administrator to your approved enrolment.</p></div></div>
+          <div class="panel"><div id="assigned-courses"><div class="loading-block">Loading assigned courses…</div></div></div>
+        </div>
+
+        <div class="quick-actions">
+          <a href="my_logbooks.html"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My logbooks</a>
+          <a href="add_logbook_page.html"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add logbook</a>
+          <a href="my_enrolment.html" class="secondary"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Course requests</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <noscript><p class="noscript-note">JavaScript is required to view your academic information.</p></noscript>
+  <script src="./mobile_nav.js"></script>
+  <script type="module" src="./my_academic.js"></script>
+</body>
+</html>

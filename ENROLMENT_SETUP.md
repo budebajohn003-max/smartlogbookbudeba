@@ -33,6 +33,7 @@ The migration is idempotent. It:
 ## 4. Files
 
 - `enrolment_schema.sql` — database migration (run once)
+- `academic_schema.sql` — follow-up migration for the full Academic Management & Student Enrolment Module (see `ACADEMIC_SETUP.md`)
 - `logbook_service.js` — approval/course/enrolment API
 - `pending_approval.html` / `pending_approval.js` — waiting-for-approval screen
 - `my_enrolment.html` / `my_enrolment.js` — student course application + verification status

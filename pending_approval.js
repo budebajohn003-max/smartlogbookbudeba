@@ -24,7 +24,7 @@ function render(user) {
 
   if (status === 'approved') {
     setStatus('Your registration is approved. Checking your enrolment…', 'success');
-    window.location.replace('my_enrolment.html');
+    window.location.replace('my_academic.html');
     return;
   }
 
@@ -55,7 +55,7 @@ async function check() {
   try {
     const enrolments = await getMyEnrolments(user.id);
     if (user.status === 'Approved' && !enrolments.some((item) => item.status === 'Approved')) {
-      window.location.replace('my_enrolment.html');
+      window.location.replace('my_academic.html');
       return;
     }
     render(user);

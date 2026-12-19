@@ -7,6 +7,7 @@
     <title>User & System Management | Smart Logbook</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
     <div class="flex min-h-screen">
@@ -26,6 +27,15 @@
                     <button data-tab="dashboard" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors bg-cyan-600 text-white">
                         <i data-lucide="layout-dashboard" class="mr-3 w-5 h-5"></i> Overview
                     </button>
+                    <button data-tab="academic" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="library" class="mr-3 w-5 h-5"></i> Academic
+                    </button>
+                    <button data-tab="records" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="contact-round" class="mr-3 w-5 h-5"></i> Student Records
+                    </button>
+                    <button data-tab="academic-enrolments" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="school" class="mr-3 w-5 h-5"></i> Academic Enrolments
+                    </button>
                     <button data-tab="users" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
                         <i data-lucide="users" class="mr-3 w-5 h-5"></i> All Users
                     </button>
@@ -36,10 +46,10 @@
                         <i data-lucide="book-open" class="mr-3 w-5 h-5"></i> Courses
                     </button>
                     <button data-tab="enrolments" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
-                        <i data-lucide="list-checks" class="mr-3 w-5 h-5"></i> Enrolments
+                        <i data-lucide="list-checks" class="mr-3 w-5 h-5"></i> Course Requests
                     </button>
                     <button data-tab="students" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
-                        <i data-lucide="graduation-cap" class="mr-3 w-5 h-5"></i> Students
+                        <i data-lucide="graduation-cap" class="mr-3 w-5 h-5"></i> Student Accounts
                     </button>
                     <button data-tab="supervisors" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
                         <i data-lucide="user-check" class="mr-3 w-5 h-5"></i> Supervisors
@@ -173,6 +183,133 @@
                         </div>
                     </div>
                     <p class="text-xs text-slate-500">Role changes are managed in Supabase profiles to keep access control secure.</p>
+                </section>
+
+                <!-- ACADEMIC MANAGEMENT -->
+                <section data-panel="academic" class="hidden space-y-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">Academic management</h2>
+                        <p class="text-sm text-slate-500">Manage programmes, academic years, levels and the courses each programme offers.</p>
+                    </div>
+                    <div id="academic-status" class="hidden p-3 rounded-lg text-sm"></div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-semibold text-slate-800 mb-3">Add programme</h3>
+                            <form id="programme-form" class="space-y-3">
+                                <input id="programme-code" required placeholder="Code (e.g. CIV)" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <input id="programme-name" required placeholder="Programme name" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <input id="programme-department" placeholder="Department" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <button type="submit" class="w-full px-4 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">Add programme</button>
+                            </form>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-semibold text-slate-800 mb-3">Add academic year</h3>
+                            <form id="year-form" class="space-y-3">
+                                <input id="year-label" required placeholder="Label (e.g. 2026/2027)" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input id="year-start" type="date" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                                    <input id="year-end" type="date" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                                </div>
+                                <button type="submit" class="w-full px-4 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">Add academic year</button>
+                            </form>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-semibold text-slate-800 mb-3">Add academic level</h3>
+                            <form id="level-form" class="space-y-3">
+                                <input id="level-code" required placeholder="Code (e.g. L100)" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <input id="level-name" required placeholder="Level name" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <input id="level-sort" type="number" min="0" placeholder="Sort order" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                                <button type="submit" class="w-full px-4 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">Add level</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="px-5 py-4 border-b border-slate-200"><h3 class="font-semibold text-slate-800">Programmes</h3></div>
+                            <table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="p-3">Code</th><th class="p-3">Name</th><th class="p-3 text-right">Status</th></tr></thead><tbody id="programmes-table-body" class="divide-y divide-slate-100"><tr><td class="p-3 text-slate-500" colspan="3">Loading…</td></tr></tbody></table>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="px-5 py-4 border-b border-slate-200"><h3 class="font-semibold text-slate-800">Academic years</h3></div>
+                            <table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="p-3">Label</th><th class="p-3">Period</th><th class="p-3 text-right">Status</th></tr></thead><tbody id="years-table-body" class="divide-y divide-slate-100"><tr><td class="p-3 text-slate-500" colspan="3">Loading…</td></tr></tbody></table>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="px-5 py-4 border-b border-slate-200"><h3 class="font-semibold text-slate-800">Academic levels</h3></div>
+                            <table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="p-3">Code</th><th class="p-3">Name</th><th class="p-3 text-right">Status</th></tr></thead><tbody id="levels-table-body" class="divide-y divide-slate-100"><tr><td class="p-3 text-slate-500" colspan="3">Loading…</td></tr></tbody></table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="font-semibold text-slate-800">Assign courses to a programme</h3>
+                                <p class="text-sm text-slate-500">Select a programme, then assign or remove its courses.</p>
+                            </div>
+                            <select id="mapping-programme-select" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"></select>
+                        </div>
+                        <div id="course-assign-list" class="flex flex-wrap gap-2 mb-4"></div>
+                        <table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="p-3">Course</th><th class="p-3">Name</th><th class="p-3">Department</th><th class="p-3 text-right">Action</th></tr></thead><tbody id="programme-courses-body" class="divide-y divide-slate-100"><tr><td class="p-3 text-slate-500" colspan="4">Select a programme.</td></tr></tbody></table>
+                    </div>
+                </section>
+
+                <!-- OFFICIAL STUDENT RECORDS -->
+                <section data-panel="records" class="hidden space-y-4">
+                    <div class="flex flex-wrap justify-between items-end gap-3">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-800">Student records</h2>
+                            <p class="text-sm text-slate-500">Official roster used to verify registration numbers at signup. Search by name or registration number.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm text-slate-500">Records: <span id="records-count" class="font-semibold text-slate-800">0</span></span>
+                            <input id="record-search" type="search" placeholder="Search records…" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm min-w-[220px]">
+                        </div>
+                    </div>
+                    <div id="record-status" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="font-semibold text-slate-800 mb-3">Add official student record</h3>
+                        <form id="record-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input id="record-regno" required placeholder="Registration number" class="px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                            <input id="record-name" required placeholder="Full name" class="px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                            <select id="record-programme" class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm"><option value="">Programme (optional)</option></select>
+                            <input id="record-intake" placeholder="Intake year" class="px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                            <input id="record-email" type="email" placeholder="Email (optional)" class="px-3 py-2.5 rounded-lg border border-slate-300 text-sm">
+                            <button type="submit" class="px-4 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">Add record</button>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase"><tr><th class="p-4">Reg. No</th><th class="p-4">Name</th><th class="p-4">Programme</th><th class="p-4">Intake</th><th class="p-4">Email</th><th class="p-4">Status</th><th class="p-4 text-right">Action</th></tr></thead>
+                            <tbody id="records-table-body" class="divide-y divide-slate-100"><tr><td class="p-4 text-slate-500" colspan="7">Loading records…</td></tr></tbody>
+                        </table></div>
+                    </div>
+                </section>
+
+                <!-- ACADEMIC ENROLMENTS -->
+                <section data-panel="academic-enrolments" class="hidden space-y-4">
+                    <div class="flex flex-wrap justify-between items-end gap-3">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-800">Student enrolments</h2>
+                            <p class="text-sm text-slate-500">Create enrolments, approve or reject them, and assign official courses to approved enrolments.</p>
+                        </div>
+                        <div class="text-sm text-slate-500">Enrolments: <span id="academic-enrolment-count" class="font-semibold text-slate-800">0</span></div>
+                    </div>
+                    <div id="academic-enrolment-status" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="font-semibold text-slate-800 mb-3">Create enrolment</h3>
+                        <form id="enrolment-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <select id="enrol-student" required class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm"><option value="">Select student</option></select>
+                            <select id="enrol-programme" required class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm"><option value="">Programme</option></select>
+                            <select id="enrol-year" required class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm"><option value="">Academic year</option></select>
+                            <div class="flex gap-2"><select id="enrol-level" required class="flex-1 px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm"><option value="">Level</option></select><button type="submit" class="px-4 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">Create</button></div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase"><tr><th class="p-4">Student</th><th class="p-4">Programme / Year / Level</th><th class="p-4">Status</th><th class="p-4">Assigned courses</th><th class="p-4">Applied</th><th class="p-4 text-right">Actions</th></tr></thead>
+                            <tbody id="student-academic-enrolments-body" class="divide-y divide-slate-100"><tr><td class="p-4 text-slate-500" colspan="6">Loading enrolments…</td></tr></tbody>
+                        </table></div>
+                    </div>
                 </section>
 
                 <!-- REGISTRATIONS -->
