@@ -10,7 +10,10 @@
 </head>
 <body class="bg-slate-100 font-sans antialiased min-h-screen text-slate-800">
     <div class="flex min-h-screen">
-        <aside class="w-72 bg-slate-900 text-slate-300 flex-col justify-between hidden md:flex shrink-0">
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
+
+        <aside id="sidebar" class="w-72 bg-slate-900 text-slate-300 flex-col justify-between hidden md:flex shrink-0">
+      <div class="md:hidden flex justify-end p-3 pb-0"><button id="sidebarClose" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
             <div>
                 <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
                     <span class="text-lg font-bold text-white tracking-wide">
@@ -48,7 +51,15 @@
         </aside>
 
         <div class="flex-1 flex flex-col min-w-0">
-            <header class="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
+      <!-- Mobile top bar -->
+      <div class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-clipboard-check text-amber-400" aria-hidden="true"></i><span class="font-semibold truncate">Supervisor Portal</span></div>
+        <button id="menuToggle" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-white hover:bg-slate-800 shrink-0" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+            <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 shadow-sm">
                 <div class="flex items-center justify-between gap-4 flex-wrap">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">Supervisor dashboard</p>
@@ -65,7 +76,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 overflow-y-auto p-6 space-y-6">
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
                 <section class="bg-gradient-to-r from-amber-50 to-white border border-amber-100 rounded-xl p-5 flex items-center justify-between gap-4 flex-wrap">
                     <div>
                         <h2 class="text-lg font-semibold text-slate-900">Today's review focus</h2>
@@ -148,5 +159,6 @@
     </div>
     <noscript><p style="padding:16px">JavaScript is required to load this dashboard.</p></noscript>
     <script type="module" src="./supervisor_dashboard.js"></script>
+  <script src="./mobile_nav.js"></script>
 </body>
 </html>

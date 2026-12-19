@@ -10,7 +10,10 @@
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
     <div class="flex min-h-screen">
-        <aside class="w-72 bg-slate-950 text-slate-300 flex flex-col justify-between hidden md:flex shrink-0 border-r border-slate-800">
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
+
+        <aside id="sidebar" class="w-72 bg-slate-950 text-slate-300 flex flex-col justify-between hidden md:flex shrink-0 border-r border-slate-800">
+      <div class="md:hidden flex justify-end p-3 pb-0"><button id="sidebarClose" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
             <div>
                 <div class="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950">
                     <i data-lucide="shield-check" class="text-cyan-400 mr-2 w-6 h-6"></i>
@@ -49,7 +52,15 @@
         </aside>
 
         <div class="flex-1 flex flex-col min-w-0">
-            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
+      <!-- Mobile top bar -->
+      <div class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2 min-w-0"><i data-lucide="shield-check" class="text-cyan-400 w-5 h-5"></i><span class="font-semibold truncate">Admin Console</span></div>
+        <button id="menuToggle" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-white hover:bg-slate-800 shrink-0" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+            <header class="hidden md:flex h-16 bg-white border-b border-slate-200 items-center justify-between px-6 shrink-0">
                 <div>
                     <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-700">Administrator</p>
                     <h1 id="page-title" class="text-xl font-semibold text-slate-800">Overview</h1>
@@ -229,5 +240,6 @@
         </div>
     </div>
     <script type="module" src="./admin.js"></script>
+  <script src="./mobile_nav.js"></script>
 </body>
 </html>
