@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Create a student account for Smart Logbook System.">
     <title>Create account | Smart Logbook System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="auth-page">
@@ -37,12 +38,19 @@
 
             <div class="input-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
+                <div class="password-field">
+                    <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
+                    <button type="button" class="password-toggle" data-password-toggle="password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                </div>
             </div>
 
             <div class="input-group">
                 <label for="confirm">Confirm password</label>
-                <input type="password" id="confirm" name="confirm_password" autocomplete="new-password" minlength="6" placeholder="Re-enter password" required>
+                <div class="password-field">
+                    <input type="password" id="confirm" name="confirm_password" autocomplete="new-password" minlength="6" placeholder="Re-enter password" required>
+                    <button type="button" class="password-toggle" data-password-toggle="confirm" aria-label="Show confirmation password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                </div>
+                <p id="password-match" class="password-hint" aria-live="polite"></p>
             </div>
 
             <button type="submit" class="login-btn">Create account</button>

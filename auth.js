@@ -23,6 +23,48 @@ function setBusy(form, busy, busyLabel) {
   form.setAttribute('aria-busy', String(busy));
 }
 
+// Let users reveal/hide what they typed in password fields.
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(reveal));
+    button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    const icon = button.querySelector('i');
+    if (icon) icon.className = reveal ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    input.focus();
+  });
+});
+
+// Live confirmation feedback while registering.
+const passwordInput = document.getElementById('password');
+const confirmInput = document.getElementById('confirm');
+const passwordMatch = document.getElementById('password-match');
+
+function updatePasswordMatch() {
+  if (!passwordMatch || !passwordInput || !confirmInput) return;
+  const password = passwordInput.value;
+  const confirmation = confirmInput.value;
+  passwordMatch.className = 'password-hint';
+  if (!password && !confirmation) {
+    passwordMatch.textContent = '';
+  } else if (!confirmation) {
+    passwordMatch.textContent = 'Re-enter your password to confirm it.';
+  } else if (password === confirmation) {
+    passwordMatch.textContent = '✓ Passwords match.';
+    passwordMatch.classList.add('match');
+  } else {
+    passwordMatch.textContent = 'Passwords do not match.';
+    passwordMatch.classList.add('mismatch');
+  }
+}
+
+passwordInput?.addEventListener('input', updatePasswordMatch);
+confirmInput?.addEventListener('input', updatePasswordMatch);
+updatePasswordMatch();
+
 const currentUser = await getCurrentUser();
 if ((page === 'index.html' || page === '' || page === 'register.html') && currentUser) {
   window.location.replace(getLandingPage(currentUser));
