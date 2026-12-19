@@ -12,6 +12,17 @@ export function getHomePageForRole(role) {
   return 'student_dashboard.html';
 }
 
+// Role + approval aware landing page. Pending/rejected students wait for admin approval.
+export function getLandingPage(user) {
+  if (!user) return 'index.html';
+  const role = normalizeRole(user.role);
+  if (role === 'admin') return 'admin_dashboard.html';
+  if (role === 'supervisor') return 'supervisor_dashboard.html';
+  const status = String(user.status || 'Approved').trim().toLowerCase();
+  if (status === 'pending' || status === 'rejected') return 'pending_approval.html';
+  return 'student_dashboard.html';
+}
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -43,6 +54,8 @@ function profileFromRow(row) {
     regno: row.registration_number || '',
     email: row.email || '',
     role: normalizeRole(row.role),
+    status: row.account_status || 'Approved',
+    statusNote: row.account_status_note || '',
     createdAt: row.created_at || null,
   };
 }
@@ -77,11 +90,21 @@ export async function ensureSeedData() {
 export async function getCurrentUser() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
-  const { data: profile, error: profileError } = await supabase
+  let { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, created_at')
+    .select('id, full_name, registration_number, email, role, account_status, account_status_note, created_at')
     .eq('id', user.id)
     .maybeSingle();
+  if (profileError) {
+    // Backwards compatibility before enrolment_schema.sql is applied.
+    const fallback = await supabase
+      .from('profiles')
+      .select('id, full_name, registration_number, email, role, created_at')
+      .eq('id', user.id)
+      .maybeSingle();
+    profile = fallback.data;
+    profileError = fallback.error;
+  }
   if (profileError) {
     console.error('Unable to load profile:', profileError.message);
   }
@@ -93,6 +116,8 @@ export async function getCurrentUser() {
     regno: user.user_metadata?.registration_number || '',
     email: user.email || '',
     role: 'student',
+    status: 'Approved',
+    statusNote: '',
     createdAt: user.created_at || null,
   };
 }
@@ -144,6 +169,13 @@ export async function createLogbookEntry(entry, photoFile = null) {
   if (!currentUser) return { data: null, error: 'Please sign in to submit a logbook.' };
   if (currentUser.role !== 'student') {
     return { data: null, error: 'Only student accounts can create logbook entries.' };
+  }
+  if (String(currentUser.status || 'Approved').trim().toLowerCase() !== 'approved') {
+    return { data: null, error: 'Your registration is awaiting administrator approval. You cannot submit logbooks yet.' };
+  }
+  const enrolments = await getMyEnrolments(currentUser.id);
+  if (!enrolments.some((item) => item.status === 'Approved')) {
+    return { data: null, error: 'You need an administrator-approved course enrolment before submitting logbooks. Open My Enrolment first.' };
   }
   if (!entry?.date || !entry?.activities?.trim()) {
     return { data: null, error: 'Date and activities are required.' };
@@ -274,10 +306,141 @@ export async function getAllLogbooks({ status = null, limit = 200 } = {}) {
 }
 
 export async function getProfiles() {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, created_at')
+    .select('id, full_name, registration_number, email, role, account_status, account_status_note, created_at')
     .order('created_at', { ascending: false });
+  if (error) {
+    const fallback = await supabase
+      .from('profiles')
+      .select('id, full_name, registration_number, email, role, created_at')
+      .order('created_at', { ascending: false });
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) throw new Error(error.message);
   return (data || []).map(profileFromRow);
+}
+
+
+// ---------------------------------------------------------------------------
+// Courses & enrolments
+// ---------------------------------------------------------------------------
+function courseFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    code: row.code || '',
+    name: row.name || '',
+    department: row.department || '',
+    description: row.description || '',
+    durationMonths: row.duration_months ?? null,
+    isActive: Boolean(row.is_active),
+    createdAt: row.created_at || null,
+  };
+}
+
+function enrolmentFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    studentId: row.student_id,
+    courseId: row.course_id,
+    courseCode: row.courses?.code || '',
+    courseName: row.courses?.name || 'Unknown course',
+    department: row.courses?.department || '',
+    status: row.status || 'Pending',
+    reviewerComment: row.reviewer_comment || '',
+    verifiedAt: row.verified_at || null,
+    createdAt: row.created_at || null,
+    studentName: row.profiles?.full_name || '',
+    studentEmail: row.profiles?.email || '',
+    studentRegno: row.profiles?.registration_number || '',
+  };
+}
+
+export async function getCourses({ activeOnly = false } = {}) {
+  let query = supabase
+    .from('courses')
+    .select('id, code, name, department, description, duration_months, is_active, created_at')
+    .order('code', { ascending: true });
+  if (activeOnly) query = query.eq('is_active', true);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data || []).map(courseFromRow);
+}
+
+export async function getMyEnrolments(userId) {
+  const { data, error } = await supabase
+    .from('enrolments')
+    .select('id, student_id, course_id, status, reviewer_comment, verified_at, created_at, courses(code, name, department)')
+    .eq('student_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map(enrolmentFromRow);
+}
+
+export async function getAllEnrolments() {
+  const { data, error } = await supabase
+    .from('enrolments')
+    .select('id, student_id, course_id, status, reviewer_comment, verified_at, created_at, courses(code, name, department), profiles!enrolments_student_id_fkey(full_name, email, registration_number)')
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map(enrolmentFromRow);
+}
+
+export async function submitEnrolment(courseId) {
+  if (!courseId) return { data: null, error: 'Choose a course first.' };
+  const { data, error } = await supabase.rpc('submit_enrolment', { p_course_id: courseId });
+  return { data: data ? enrolmentFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetAccountStatus({ userId, status, note }) {
+  const normalized = String(status || '').trim();
+  if (!['Pending', 'Approved', 'Rejected'].includes(normalized)) {
+    return { data: null, error: 'Invalid approval status.' };
+  }
+  const { data, error } = await supabase.rpc('admin_set_account_status', {
+    target_user: userId,
+    new_status: normalized,
+    new_note: note?.trim() || null,
+  });
+  return { data: data ? profileFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminCreateCourse({ code, name, department, description, durationMonths }) {
+  const { data, error } = await supabase.rpc('admin_create_course', {
+    p_code: code?.trim() || '',
+    p_name: name?.trim() || '',
+    p_department: department?.trim() || null,
+    p_description: description?.trim() || null,
+    p_duration_months: durationMonths ? Number(durationMonths) : null,
+  });
+  return { data: data ? courseFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminUpdateCourse({ id, code, name, department, description, durationMonths, isActive }) {
+  const { data, error } = await supabase.rpc('admin_update_course', {
+    p_id: id,
+    p_code: code?.trim() || '',
+    p_name: name?.trim() || '',
+    p_department: department?.trim() || null,
+    p_description: description?.trim() || null,
+    p_duration_months: durationMonths ? Number(durationMonths) : null,
+    p_is_active: isActive !== false,
+  });
+  return { data: data ? courseFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminReviewEnrolment({ id, status, comment }) {
+  const normalized = String(status || '').trim();
+  if (!['Approved', 'Rejected'].includes(normalized)) {
+    return { data: null, error: 'Invalid verification status.' };
+  }
+  const { data, error } = await supabase.rpc('admin_review_enrolment', {
+    p_enrolment_id: id,
+    new_status: normalized,
+    new_comment: comment?.trim() || null,
+  });
+  return { data: data ? enrolmentFromRow(data) : null, error: error?.message || null };
 }

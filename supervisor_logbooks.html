@@ -81,13 +81,13 @@
   </div>
 
   <script type="module">
-    import { getCurrentUser, getPendingLogbooks, getAllLogbooks, logoutUser, getHomePageForRole, escapeHtml, formatDate } from './logbook_service.js';
+    import { getCurrentUser, getPendingLogbooks, getAllLogbooks, logoutUser, getLandingPage, escapeHtml, formatDate } from './logbook_service.js';
 
     const user = await getCurrentUser();
     if (!user) {
       window.location.replace('index.html');
     } else if (user.role !== 'supervisor') {
-      window.location.replace(getHomePageForRole(user.role));
+      window.location.replace(getLandingPage(user));
     } else {
       const rawFilter = new URLSearchParams(window.location.search).get('filter');
       const filter = ['all', 'reviewed', 'pending'].includes(rawFilter) ? rawFilter : 'pending';

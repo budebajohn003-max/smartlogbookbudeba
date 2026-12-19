@@ -1,4 +1,4 @@
-import { getCurrentUser, getLogbookById, reviewLogbook, getHomePageForRole, escapeHtml, formatDate } from './logbook_service.js';
+import { getCurrentUser, getLogbookById, reviewLogbook, getLandingPage, escapeHtml, formatDate } from './logbook_service.js';
 
 const params = new URLSearchParams(window.location.search);
 const id = params.get('id');
@@ -30,11 +30,11 @@ async function init() {
   }
   if (user.role !== 'supervisor') {
     // Review/approval is a supervisor-only workflow.
-    window.location.replace(getHomePageForRole(user.role));
+    window.location.replace(getLandingPage(user));
     return;
   }
 
-  const home = getHomePageForRole(user.role);
+  const home = getLandingPage(user);
   document.getElementById('back-btn')?.addEventListener('click', () => { window.location.href = 'supervisor_dashboard.html'; });
 
   if (!id) {

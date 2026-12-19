@@ -5,7 +5,7 @@ import {
   getPendingLogbooks,
   getAllLogbooks,
   fetchLogbookStats,
-  getHomePageForRole,
+  getLandingPage,
   escapeHtml,
   formatDate,
   getInitials,
@@ -19,7 +19,7 @@ function requireRole(user, allowedRoles) {
     return false;
   }
   if (!allowedRoles.includes(user.role)) {
-    window.location.replace(getHomePageForRole(user.role));
+    window.location.replace(getLandingPage(user));
     return false;
   }
   return true;

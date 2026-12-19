@@ -4,7 +4,7 @@ import {
   getPendingLogbooks,
   getAllLogbooks,
   fetchLogbookStats,
-  getHomePageForRole,
+  getLandingPage,
   escapeHtml,
   formatDate,
   getInitials,
@@ -14,7 +14,7 @@ const currentUser = await getCurrentUser();
 if (!currentUser) {
   window.location.replace('index.html');
 } else if (currentUser.role !== 'supervisor') {
-  window.location.replace(getHomePageForRole(currentUser.role));
+  window.location.replace(getLandingPage(currentUser));
 } else {
   bindLogout();
   renderUserIdentity(currentUser);

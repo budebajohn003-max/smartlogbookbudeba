@@ -29,6 +29,15 @@
                     <button data-tab="users" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
                         <i data-lucide="users" class="mr-3 w-5 h-5"></i> All Users
                     </button>
+                    <button data-tab="registrations" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="clipboard-check" class="mr-3 w-5 h-5"></i> Registrations
+                    </button>
+                    <button data-tab="courses" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="book-open" class="mr-3 w-5 h-5"></i> Courses
+                    </button>
+                    <button data-tab="enrolments" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
+                        <i data-lucide="list-checks" class="mr-3 w-5 h-5"></i> Enrolments
+                    </button>
                     <button data-tab="students" class="nav-btn w-full flex items-center px-4 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-slate-800 hover:text-white text-slate-400">
                         <i data-lucide="graduation-cap" class="mr-3 w-5 h-5"></i> Students
                     </button>
@@ -164,6 +173,94 @@
                         </div>
                     </div>
                     <p class="text-xs text-slate-500">Role changes are managed in Supabase profiles to keep access control secure.</p>
+                </section>
+
+                <!-- REGISTRATIONS -->
+                <section data-panel="registrations" class="hidden space-y-4">
+                    <div class="flex justify-between items-end gap-4 flex-wrap">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-800">Registration approvals</h2>
+                            <p class="text-sm text-slate-500">Approve or reject student accounts after they register themselves.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm text-slate-500">Pending: <span id="registration-pending-count" class="font-semibold text-amber-700">0</span></span>
+                            <select id="registration-filter" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">
+                                <option value="Pending">Pending</option>
+                                <option value="all">All students</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="registration-status" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
+                                    <tr><th class="p-4 font-medium">Name</th><th class="p-4 font-medium">Email</th><th class="p-4 font-medium">Reg. No</th><th class="p-4 font-medium">Status</th><th class="p-4 font-medium">Requested</th><th class="p-4 font-medium text-right">Action</th></tr>
+                                </thead>
+                                <tbody id="registrations-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <tr><td class="p-4 text-slate-500" colspan="6">Loading registrations…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COURSES -->
+                <section data-panel="courses" class="hidden space-y-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">Course catalogue</h2>
+                        <p class="text-sm text-slate-500">Add courses students can enroll in. Deactivate a course to stop new applications.</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                        <h3 class="font-semibold text-slate-800 mb-4">Add a new course</h3>
+                        <div id="course-form-status" class="hidden p-3 mb-4 rounded-lg text-sm"></div>
+                        <form id="course-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1" for="course-code">Course code *</label><input id="course-code" required placeholder="e.g. CIV-101" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1" for="course-name">Course name *</label><input id="course-name" required placeholder="e.g. Civil Engineering" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1" for="course-department">Department</label><input id="course-department" placeholder="e.g. Construction" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1" for="course-duration">Duration (months)</label><input id="course-duration" type="number" min="1" placeholder="e.g. 12" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"></div>
+                            <div class="sm:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1" for="course-description">Description</label><textarea id="course-description" rows="2" placeholder="What will students learn?" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea></div>
+                            <div class="sm:col-span-2"><button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700"><i data-lucide="plus" class="w-4 h-4"></i> Add course</button></div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
+                                    <tr><th class="p-4 font-medium">Code</th><th class="p-4 font-medium">Name</th><th class="p-4 font-medium">Department</th><th class="p-4 font-medium">Duration</th><th class="p-4 font-medium">Status</th><th class="p-4 font-medium text-right">Action</th></tr>
+                                </thead>
+                                <tbody id="courses-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <tr><td class="p-4 text-slate-500" colspan="6">Loading courses…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ENROLMENTS -->
+                <section data-panel="enrolments" class="hidden space-y-4">
+                    <div class="flex justify-between items-end gap-4 flex-wrap">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-800">Enrolment verification</h2>
+                            <p class="text-sm text-slate-500">Verify student course applications. Only verified enrolments allow logbook submissions.</p>
+                        </div>
+                        <div class="text-sm text-slate-500">Pending: <span id="enrolment-pending-count" class="font-semibold text-amber-700">0</span></div>
+                    </div>
+                    <div id="enrolment-status" class="hidden p-3 rounded-lg text-sm"></div>
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
+                                    <tr><th class="p-4 font-medium">Student</th><th class="p-4 font-medium">Course</th><th class="p-4 font-medium">Applied</th><th class="p-4 font-medium">Status</th><th class="p-4 font-medium">Feedback</th><th class="p-4 font-medium text-right">Action</th></tr>
+                                </thead>
+                                <tbody id="enrolments-table-body" class="divide-y divide-slate-100 text-sm">
+                                    <tr><td class="p-4 text-slate-500" colspan="6">Loading enrolments…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- STUDENTS -->

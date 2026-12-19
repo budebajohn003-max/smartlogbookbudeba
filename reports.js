@@ -1,4 +1,4 @@
-import { fetchLogbookStats, getCurrentUser, getHomePageForRole, escapeHtml } from './logbook_service.js';
+import { fetchLogbookStats, getCurrentUser, getLandingPage, escapeHtml } from './logbook_service.js';
 
 const currentUser = await getCurrentUser();
 if (!currentUser) {
@@ -16,7 +16,7 @@ function init() {
   const backLink = document.getElementById('backLink');
   const userLabel = document.getElementById('report-user-label');
 
-  if (backLink) backLink.href = getHomePageForRole(currentUser.role);
+  if (backLink) backLink.href = getLandingPage(currentUser);
   if (userLabel) {
     userLabel.textContent = currentUser.role === 'student'
       ? `Showing reports for ${currentUser.fullname || currentUser.email}.`

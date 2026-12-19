@@ -8,6 +8,8 @@
 --
 -- Run this file in the Supabase SQL Editor (or via psql) on a new project.
 -- IMPORTANT: Run the SQL only (do not include any surrounding chat/text).
+-- After this file, run enrolment_schema.sql to add courses, enrolments,
+-- registration approval status, and the admin verification RPCs.
 
 begin;
 

@@ -39,6 +39,7 @@
         <a href="my_logbooks.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
         <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
         <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
+        <a href="my_enrolment.html" class="nav-item"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> My Enrolment</a>
         <a href="student_report.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> My Report</a>
       </nav>
       <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a></div>
@@ -67,13 +68,13 @@
   </div>
 
   <script type="module">
-    import { getCurrentUser, getMyLogbooks, logoutUser, getHomePageForRole, escapeHtml, formatDate, getInitials } from './logbook_service.js';
+    import { getCurrentUser, getMyLogbooks, logoutUser, getLandingPage, escapeHtml, formatDate, getInitials } from './logbook_service.js';
 
     const user = await getCurrentUser();
     if (!user) {
       window.location.replace('index.html');
     } else if (user.role !== 'student') {
-      window.location.replace(getHomePageForRole(user.role));
+      window.location.replace(getLandingPage(user));
     } else {
       document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = user.fullname || user.email);
       document.querySelectorAll('[data-user-role]').forEach((el) => el.textContent = user.role);

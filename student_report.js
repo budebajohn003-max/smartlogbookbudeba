@@ -1,10 +1,10 @@
-import { getCurrentUser, fetchLogbookStats, logoutUser, getHomePageForRole, escapeHtml, getInitials } from './logbook_service.js';
+import { getCurrentUser, fetchLogbookStats, logoutUser, getLandingPage, escapeHtml, getInitials } from './logbook_service.js';
 
 const user = await getCurrentUser();
 if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'student') {
-  window.location.replace(getHomePageForRole(user.role));
+  window.location.replace(getLandingPage(user));
 } else {
   init();
 }

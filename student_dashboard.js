@@ -2,7 +2,8 @@ import {
   getCurrentUser,
   logoutUser,
   getMyLogbooks,
-  getHomePageForRole,
+  getMyEnrolments,
+  getLandingPage,
   escapeHtml,
   formatDate,
   getInitials,
@@ -12,11 +13,24 @@ const currentUser = await getCurrentUser();
 if (!currentUser) {
   window.location.replace('index.html');
 } else if (currentUser.role !== 'student') {
-  window.location.replace(getHomePageForRole(currentUser.role));
+  window.location.replace(getLandingPage(currentUser));
 } else {
   bindLogout();
   renderUserIdentity(currentUser);
-  renderStudentDashboard(currentUser);
+  checkEnrolmentAndRender(currentUser);
+}
+
+async function checkEnrolmentAndRender(user) {
+  try {
+    const enrolments = await getMyEnrolments(user.id);
+    if (!enrolments.some((item) => item.status === 'Approved')) {
+      window.location.replace('my_enrolment.html');
+      return;
+    }
+  } catch (error) {
+    console.error('Unable to check enrolment:', error);
+  }
+  renderStudentDashboard(user);
 }
 
 function bindLogout() {

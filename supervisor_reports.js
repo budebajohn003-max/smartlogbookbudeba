@@ -1,10 +1,10 @@
-import { getCurrentUser, getAllLogbooks, logoutUser, getHomePageForRole, escapeHtml, getInitials, formatDate } from './logbook_service.js';
+import { getCurrentUser, getAllLogbooks, logoutUser, getLandingPage, escapeHtml, getInitials, formatDate } from './logbook_service.js';
 
 const user = await getCurrentUser();
 if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'supervisor') {
-  window.location.replace(getHomePageForRole(user.role));
+  window.location.replace(getLandingPage(user));
 } else {
   init();
 }

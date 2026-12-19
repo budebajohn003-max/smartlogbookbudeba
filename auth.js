@@ -1,4 +1,4 @@
-import { loginUser, registerUser, getCurrentUser, logoutUser, getHomePageForRole } from './logbook_service.js';
+import { loginUser, registerUser, getCurrentUser, logoutUser, getLandingPage } from './logbook_service.js';
 
 const page = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -25,7 +25,7 @@ function setBusy(form, busy, busyLabel) {
 
 const currentUser = await getCurrentUser();
 if ((page === 'index.html' || page === '' || page === 'register.html') && currentUser) {
-  window.location.replace(getHomePageForRole(currentUser.role));
+  window.location.replace(getLandingPage(currentUser));
 }
 
 const loginForm = document.getElementById('loginForm');
@@ -42,7 +42,7 @@ if (loginForm) {
         setStatus(error, 'error');
         return;
       }
-      window.location.href = getHomePageForRole(data?.role);
+      window.location.href = getLandingPage(data);
     } catch (error) {
       console.error('Login failed:', error);
       setStatus('Unable to sign in. Please check your connection and try again.', 'error');
@@ -78,7 +78,7 @@ if (registerForm) {
         return;
       }
       registerForm.reset();
-      setStatus('Account created. Check your email to confirm your account, then sign in.', 'success');
+      setStatus('Registration received. Confirm your email, then sign in. Your account stays pending until an administrator approves it.', 'success');
     } catch (error) {
       console.error('Registration failed:', error);
       setStatus('Unable to create account. Please try again.', 'error');
