@@ -46,15 +46,15 @@ function render(user) {
     tone = 'rejected';
     message = 'Your verification request was rejected. Please review the administrator\'s comments.';
   } else if (account === 'rejected') {
-    title = 'Account not approved';
+    title = 'Verification unsuccessful';
     icon = 'fa-circle-xmark';
     tone = 'rejected';
-    message = 'Your account was not approved by the administrator.';
+    message = 'Your registration details could not be verified automatically. Please confirm your registration number and full name match the official student records.';
   } else if (verification === 'approved' && (account === 'pending' || account === 'rejected')) {
-    title = 'Verified, awaiting account activation';
+    title = 'Verified, activation pending';
     icon = 'fa-user-check';
     tone = 'pending';
-    message = 'Your academic information was verified. Your account is waiting for final administrator approval.';
+    message = 'Your academic information was verified. If access is not active yet, please contact the administrator.';
   }
 
   if (reason && (tone === 'rejected' || account === 'suspended')) {

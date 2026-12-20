@@ -88,9 +88,9 @@ function renderSummary(currentUser, record, current, courseCount) {
     if (account === 'Suspended') {
       target.innerHTML = `<div class="notice rejected"><i class="fa-solid fa-ban" aria-hidden="true"></i> Your account is currently suspended. Please contact the system administrator.</div>`;
     } else if (verification === 'Rejected') {
-      target.innerHTML = `<div class="notice rejected"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Your verification request was rejected. Please review the administrator's comments.</div>`;
+      target.innerHTML = `<div class="notice rejected"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Your verification could not be completed automatically. Please review the message below and contact the administrator if correction is needed.</div>`;
     } else if (verification !== 'Approved') {
-      target.innerHTML = `<div class="notice pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Your academic information is awaiting administrator verification.</div>`;
+      target.innerHTML = `<div class="notice pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Your account is being verified. If this does not update automatically, please contact the administrator.</div>`;
     } else if (current) {
       target.innerHTML = `<div class="notice approved"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Your student account has been successfully verified.</div>`;
     } else {

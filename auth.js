@@ -120,7 +120,7 @@ if (registerForm) {
         return;
       }
       registerForm.reset();
-      setStatus('Registration received. Confirm your email, then sign in. Your account stays pending until an administrator approves it.', 'success');
+      setStatus('Registration successful. Your details were checked against official student records. Confirm your email, then sign in to access your account.', 'success');
     } catch (error) {
       console.error('Registration failed:', error);
       setStatus('Unable to create account. Please try again.', 'error');
