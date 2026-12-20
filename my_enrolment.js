@@ -1,6 +1,7 @@
 import {
   getCurrentUser,
   getLandingPage,
+  hasStudentAccess,
   getCourses,
   getMyEnrolments,
   submitEnrolment,
@@ -15,7 +16,7 @@ if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
-} else if (String(user.status || 'Approved').toLowerCase() !== 'approved') {
+} else if (!hasStudentAccess(user)) {
   window.location.replace('pending_approval.html');
 } else {
   init(user);

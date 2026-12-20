@@ -1,9 +1,12 @@
 import {
   getCurrentUser,
   getLandingPage,
+  hasStudentAccess,
   getOfficialStudentRecord,
   getMyStudentEnrolments,
   getEnrolmentCourses,
+  getMyNotifications,
+  markMyNotificationsRead,
   logoutUser,
   escapeHtml,
   formatDate,
@@ -15,7 +18,7 @@ if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
-} else if (String(user.status || 'Approved').toLowerCase() !== 'approved') {
+} else if (!hasStudentAccess(user)) {
   window.location.replace('pending_approval.html');
 } else {
   init(user);
@@ -74,22 +77,32 @@ async function init(currentUser) {
   renderProfile(currentUser, record, current);
   renderEnrolment(latest);
   renderCourses(courses, current);
+  await renderNotifications(currentUser);
 }
 
 function renderSummary(currentUser, record, current, courseCount) {
   const target = document.getElementById('approval-banner');
   if (target) {
-    if (current) {
-      target.innerHTML = `<div class="notice approved"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Your academic enrolment is verified. You can submit logbooks.</div>`;
+    const verification = String(currentUser.verificationStatus || 'Pending');
+    const account = String(currentUser.accountStatus || currentUser.status || 'Pending');
+    if (account === 'Suspended') {
+      target.innerHTML = `<div class="notice rejected"><i class="fa-solid fa-ban" aria-hidden="true"></i> Your account is currently suspended. Please contact the system administrator.</div>`;
+    } else if (verification === 'Rejected') {
+      target.innerHTML = `<div class="notice rejected"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Your verification request was rejected. Please review the administrator's comments.</div>`;
+    } else if (verification !== 'Approved') {
+      target.innerHTML = `<div class="notice pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Your academic information is awaiting administrator verification.</div>`;
+    } else if (current) {
+      target.innerHTML = `<div class="notice approved"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Your student account has been successfully verified.</div>`;
     } else {
-      target.innerHTML = `<div class="notice pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Your academic information is being prepared. An administrator must verify your account, create your enrolment and assign your courses.</div>`;
+      target.innerHTML = `<div class="notice pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Your account is verified, but your academic enrolment is still being prepared by an administrator.</div>`;
     }
   }
 
   const summary = document.getElementById('summary-cards');
   if (!summary) return;
   summary.innerHTML = `
-    <div class="summary-card"><p>Account</p><h3>${escapeHtml(String(currentUser.status || 'Pending'))}</h3><small>Registration verification</small></div>
+    <div class="summary-card"><p>Account</p><h3>${escapeHtml(String(currentUser.status || 'Pending'))}</h3><small>Approval status</small></div>
+    <div class="summary-card"><p>Verification</p><h3>${escapeHtml(String(currentUser.verificationStatus || 'Pending'))}</h3><small>Official records check</small></div>
     <div class="summary-card"><p>Programme</p><h3>${escapeHtml(current?.programmeName || record?.programmeName || 'Not assigned')}</h3><small>${escapeHtml(current?.programmeCode || record?.programmeCode || '—')}</small></div>
     <div class="summary-card"><p>Academic year</p><h3>${escapeHtml(current?.academicYear || 'Not assigned')}</h3><small>Current enrolment</small></div>
     <div class="summary-card"><p>Assigned courses</p><h3>${courseCount}</h3><small>Officially assigned to you</small></div>`;
@@ -101,10 +114,12 @@ function renderProfile(currentUser, record, current) {
   const items = [
     ['Full name', record?.fullname || currentUser.fullname],
     ['Registration number', record?.regno || currentUser.regno],
-    ['Programme', record?.programmeName || 'Not assigned'],
-    ['Academic level', current?.levelName || 'Not assigned'],
+    ['Programme', currentUser.programmeName || record?.programmeName || 'Not assigned'],
+    ['Academic year', currentUser.academicYear || current?.academicYear || 'Not assigned'],
+    ['Academic level', currentUser.levelName || current?.levelName || 'Not assigned'],
     ['Email', record?.email || currentUser.email],
-    ['Verification', String(currentUser.status || 'Pending')],
+    ['Verification', String(currentUser.verificationStatus || 'Pending')],
+    ['Account status', String(currentUser.status || 'Pending')],
   ];
   target.innerHTML = items.map(([label, value]) => `<div class="profile-item"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value || '—')}</strong></div>`).join('');
 }
@@ -136,4 +151,34 @@ function renderCourses(courses, current) {
       <div><strong>${escapeHtml(course.code)} — ${escapeHtml(course.name)}</strong><small>${escapeHtml(course.department || 'Assigned to your enrolment')}</small></div>
       <span class="status-pill approved">Assigned</span>
     </div>`).join('') : `<div class="empty-state">No courses have been assigned to your approved enrolment yet.</div>`;
+}
+
+async function renderNotifications(currentUser) {
+  const target = document.getElementById('notifications-list');
+  const markBtn = document.getElementById('mark-notifications-read');
+  if (!target) return;
+  try {
+    const notifications = await getMyNotifications(currentUser.id, { limit: 20 });
+    if (!notifications.length) {
+      target.innerHTML = '<div class="empty-state">No notifications yet. You will be notified here when your account is verified, approved, rejected, suspended, or reactivated.</div>';
+    } else {
+      target.innerHTML = notifications.map((n) => {
+        const tone = n.type === 'error' ? 'rejected' : n.type === 'success' ? 'approved' : 'pending';
+        return `<div class="notice ${tone}" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+            <strong>${escapeHtml(n.title)}</strong>
+            <span style="font-size:.78rem;white-space:nowrap;">${escapeHtml(formatDate(String(n.createdAt || '').slice(0,10)))} ${n.isRead ? '' : '• <b>New</b>'}</span>
+          </div>
+          <div style="margin-top:4px;">${escapeHtml(n.message)}</div>
+        </div>`;
+      }).join('');
+    }
+    markBtn?.addEventListener('click', async () => {
+      await markMyNotificationsRead();
+      await renderNotifications(currentUser);
+    }, { once: true });
+  } catch (error) {
+    console.error('Unable to load notifications:', error);
+    target.innerHTML = '<div class="empty-state">Notifications are unavailable right now.</div>';
+  }
 }

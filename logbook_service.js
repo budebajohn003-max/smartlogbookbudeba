@@ -12,14 +12,36 @@ export function getHomePageForRole(role) {
   return 'student_dashboard.html';
 }
 
-// Role + approval aware landing page. Pending/rejected students wait for admin approval.
+export function normalizeVerificationStatus(status) {
+  const value = String(status || 'Pending').trim().toLowerCase();
+  if (value === 'verified' || value === 'approved') return 'Approved';
+  if (value === 'rejected') return 'Rejected';
+  return 'Pending';
+}
+
+export function normalizeAccountStatus(status) {
+  const value = String(status || 'Pending').trim().toLowerCase();
+  if (value === 'approved' || value === 'active') return 'Active';
+  if (value === 'suspended') return 'Suspended';
+  if (value === 'rejected') return 'Rejected';
+  return 'Pending';
+}
+
+// True only when the student is verified and the account is active/approved (not suspended/rejected/pending).
+export function hasStudentAccess(user) {
+  if (!user || normalizeRole(user.role) !== 'student') return false;
+  const account = normalizeAccountStatus(user.status);
+  const verification = normalizeVerificationStatus(user.verificationStatus);
+  return (account === 'Active' || account === 'Approved') && verification === 'Approved';
+}
+
+// Role, verification and approval aware landing page.
 export function getLandingPage(user) {
   if (!user) return 'index.html';
   const role = normalizeRole(user.role);
   if (role === 'admin') return 'admin_dashboard.html';
   if (role === 'supervisor') return 'supervisor_dashboard.html';
-  const status = String(user.status || 'Approved').trim().toLowerCase();
-  if (status === 'pending' || status === 'rejected') return 'pending_approval.html';
+  if (!hasStudentAccess(user)) return 'pending_approval.html';
   return 'student_dashboard.html';
 }
 
@@ -48,17 +70,34 @@ export function getInitials(name) {
 
 function profileFromRow(row) {
   if (!row) return null;
+  const verificationStatus = normalizeVerificationStatus(row.verification_status || row.verified_at ? 'Verified' : 'Pending');
+  const rawAccount = row.account_status || (verificationStatus === 'Approved' ? 'Approved' : 'Pending');
   return {
     id: row.id,
     fullname: row.full_name || row.email || 'User',
     regno: row.registration_number || '',
     email: row.email || '',
     role: normalizeRole(row.role),
-    status: row.account_status || 'Approved',
+    status: normalizeAccountStatus(rawAccount),
+    accountStatus: normalizeAccountStatus(rawAccount),
     statusNote: row.account_status_note || '',
+    verificationStatus,
+    verificationReason: row.verification_reason || row.verification_note || '',
     verificationRequestedAt: row.verification_requested_at || null,
     verifiedAt: row.verified_at || null,
+    verifiedBy: row.verified_by || null,
     verificationNote: row.verification_note || '',
+    suspendedAt: row.suspended_at || null,
+    suspendedBy: row.suspended_by || null,
+    suspendedReason: row.suspended_reason || '',
+    verifiedProgrammeId: row.verified_programme_id || null,
+    verifiedAcademicYearId: row.verified_academic_year_id || null,
+    verifiedLevelId: row.verified_level_id || null,
+    programmeCode: row.academic_programmes?.code || '',
+    programmeName: row.academic_programmes?.name || '',
+    academicYear: row.academic_years?.label || '',
+    levelCode: row.academic_levels?.code || '',
+    levelName: row.academic_levels?.name || '',
     createdAt: row.created_at || null,
   };
 }
@@ -93,13 +132,23 @@ export async function ensureSeedData() {
 export async function getCurrentUser() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
+  const fullSelect = 'id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, suspended_at, suspended_by, suspended_reason, verified_programme_id, verified_academic_year_id, verified_level_id, academic_programmes!profiles_verified_programme_id_fkey(code, name), academic_years!profiles_verified_academic_year_id_fkey(label), academic_levels!profiles_verified_level_id_fkey(code, name), created_at';
   let { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_requested_at, verified_by, verified_at, verification_note, created_at')
+    .select(fullSelect)
     .eq('id', user.id)
     .maybeSingle();
   if (profileError) {
-    // Backwards compatibility before enrolment_schema.sql is applied.
+    // Compatibility with older schema versions.
+    const fallback = await supabase
+      .from('profiles')
+      .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, verified_programme_id, verified_academic_year_id, verified_level_id, created_at')
+      .eq('id', user.id)
+      .maybeSingle();
+    profile = fallback.data;
+    profileError = fallback.error;
+  }
+  if (profileError) {
     const fallback = await supabase
       .from('profiles')
       .select('id, full_name, registration_number, email, role, created_at')
@@ -119,11 +168,26 @@ export async function getCurrentUser() {
     regno: user.user_metadata?.registration_number || '',
     email: user.email || '',
     role: 'student',
-    status: 'Approved',
+    status: 'Pending',
+    accountStatus: 'Pending',
     statusNote: '',
+    verificationStatus: 'Pending',
+    verificationReason: '',
     verificationRequestedAt: null,
     verifiedAt: null,
+    verifiedBy: null,
     verificationNote: '',
+    suspendedAt: null,
+    suspendedBy: null,
+    suspendedReason: '',
+    verifiedProgrammeId: null,
+    verifiedAcademicYearId: null,
+    verifiedLevelId: null,
+    programmeCode: '',
+    programmeName: '',
+    academicYear: '',
+    levelCode: '',
+    levelName: '',
     createdAt: user.created_at || null,
   };
 }
@@ -178,6 +242,8 @@ export async function loginUser({ email, password }) {
       role: 'student',
       status: 'Approved',
       statusNote: '',
+      verificationStatus: 'Verified',
+      verificationReason: '',
       createdAt: data.user.created_at || null,
     },
     error: null,
@@ -194,8 +260,8 @@ export async function createLogbookEntry(entry, photoFile = null) {
   if (currentUser.role !== 'student') {
     return { data: null, error: 'Only student accounts can create logbook entries.' };
   }
-  if (String(currentUser.status || 'Approved').trim().toLowerCase() !== 'approved') {
-    return { data: null, error: 'Your registration is awaiting administrator approval. You cannot submit logbooks yet.' };
+  if (!hasStudentAccess(currentUser)) {
+    return { data: null, error: 'Your account is not verified and approved yet. You cannot submit logbooks.' };
   }
   const gate = await canSubmitLogbook();
   if (!gate.error && !gate.allowed) {
@@ -352,10 +418,19 @@ export async function getAllLogbooks({ status = null, limit = 200 } = {}) {
 }
 
 export async function getProfiles() {
+  const fullSelect = 'id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, suspended_at, suspended_by, suspended_reason, verified_programme_id, verified_academic_year_id, verified_level_id, academic_programmes!profiles_verified_programme_id_fkey(code, name), academic_years!profiles_verified_academic_year_id_fkey(label), academic_levels!profiles_verified_level_id_fkey(code, name), created_at';
   let { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_requested_at, verified_at, verification_note, created_at')
+    .select(fullSelect)
     .order('created_at', { ascending: false });
+  if (error) {
+    const fallback = await supabase
+      .from('profiles')
+      .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, verified_programme_id, verified_academic_year_id, verified_level_id, created_at')
+      .order('created_at', { ascending: false });
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) {
     const fallback = await supabase
       .from('profiles')
@@ -443,7 +518,7 @@ export async function submitEnrolment(courseId) {
 
 export async function adminSetAccountStatus({ userId, status, note }) {
   const normalized = String(status || '').trim();
-  if (!['Pending', 'Approved', 'Rejected'].includes(normalized)) {
+  if (!['Pending', 'Approved', 'Rejected', 'Suspended'].includes(normalized)) {
     return { data: null, error: 'Invalid approval status.' };
   }
   const { data, error } = await supabase.rpc('admin_set_account_status', {
@@ -842,5 +917,130 @@ export async function adminRemoveCourseFromEnrolment({ enrolmentId, courseId }) 
     .eq('enrolment_id', enrolmentId)
     .eq('course_id', courseId);
   return { error: error?.message || null };
+}
+
+
+// ---------------------------------------------------------------------------
+// Student verification audit + admin decisions
+// ---------------------------------------------------------------------------
+function verificationActionFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    studentId: row.student_id,
+    adminId: row.admin_id,
+    adminName: row.profiles?.full_name || 'Administrator',
+    action: row.action || '',
+    reason: row.reason || '',
+    previousStatus: row.previous_status || '',
+    newStatus: row.new_status || '',
+    metadata: row.metadata || {},
+    createdAt: row.created_at || null,
+  };
+}
+
+export async function getVerificationActions(studentId) {
+  if (!studentId) return [];
+  let { data, error } = await supabase
+    .from('verification_actions')
+    .select('id, student_id, admin_id, action, reason, previous_status, new_status, metadata, created_at, profiles!verification_actions_admin_id_fkey(full_name)')
+    .eq('student_id', studentId)
+    .order('created_at', { ascending: false });
+  if (error) {
+    // Compatibility before migration adds previous_status/new_status.
+    const fallback = await supabase
+      .from('verification_actions')
+      .select('id, student_id, admin_id, action, reason, metadata, created_at, profiles!verification_actions_admin_id_fkey(full_name)')
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false });
+    data = fallback.data;
+    error = fallback.error;
+  }
+  if (error) throw new Error(error.message);
+  return (data || []).map(verificationActionFromRow);
+}
+
+export async function adminVerifyStudent({ studentId, programmeId, academicYearId, levelId, reason }) {
+  const { data, error } = await supabase.rpc('admin_verify_student', {
+    p_student_id: studentId,
+    p_programme_id: programmeId || null,
+    p_academic_year_id: academicYearId || null,
+    p_level_id: levelId || null,
+    p_reason: reason?.trim() || null,
+  });
+  return { data: data ? profileFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminSetVerificationStatus({ studentId, status, reason }) {
+  const normalized = String(status || '').trim();
+  if (!['Pending', 'Rejected'].includes(normalized)) {
+    return { data: null, error: 'Invalid verification status.' };
+  }
+  const { data, error } = await supabase.rpc('admin_set_verification_status', {
+    p_student_id: studentId,
+    p_status: normalized,
+    p_reason: reason?.trim() || null,
+  });
+  return { data: data ? profileFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminReactivateStudent({ studentId, reason }) {
+  const { data, error } = await supabase.rpc('admin_reactivate_student', {
+    p_student_id: studentId,
+    p_reason: reason?.trim() || null,
+  });
+  return { data: data ? profileFromRow(data) : null, error: error?.message || null };
+}
+
+export async function adminLogVerificationView({ studentId, action = 'ViewDetails' }) {
+  const { error } = await supabase.rpc('admin_log_verification_view', {
+    p_student_id: studentId,
+    p_action: action,
+  });
+  return { error: error?.message || null };
+}
+
+// ---------------------------------------------------------------------------
+// Notifications (student dashboard)
+// ---------------------------------------------------------------------------
+export async function getMyNotifications(userId, { limit = 20 } = {}) {
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id, user_id, title, message, type, is_read, metadata, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) {
+    // Table may not exist before migration.
+    console.warn('Notifications unavailable:', error.message);
+    return [];
+  }
+  return (data || []).map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    title: row.title || 'Notification',
+    message: row.message || '',
+    type: row.type || 'info',
+    isRead: Boolean(row.is_read),
+    metadata: row.metadata || {},
+    createdAt: row.created_at || null,
+  }));
+}
+
+export async function markMyNotificationsRead() {
+  const { error } = await supabase.rpc('mark_notifications_read');
+  if (error) {
+    // Fallback: direct update (works when RLS allows own update)
+    const user = await getCurrentUser();
+    if (!user) return { error: error.message };
+    const fallback = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false);
+    return { error: fallback.error?.message || null };
+  }
+  return { error: null };
 }
 

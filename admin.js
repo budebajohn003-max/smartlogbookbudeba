@@ -35,6 +35,12 @@ import {
   adminSetStudentEnrolmentStatus,
   adminAssignCourseToEnrolment,
   adminRemoveCourseFromEnrolment,
+  lookupStudentRecord,
+  getVerificationActions,
+  adminVerifyStudent,
+  adminSetVerificationStatus,
+  adminReactivateStudent,
+  adminLogVerificationView,
 } from './logbook_service.js';
 
 const currentUser = await getCurrentUser();
@@ -68,15 +74,20 @@ function roleBadge(role) {
 }
 
 function statusBadge(status, label) {
-  const key = String(status || 'Pending').trim().toLowerCase();
+  const raw = String(status || 'Pending').trim();
+  const key = raw.toLowerCase();
+  const display = label || (key === 'active' ? 'Active' : key === 'verified' ? 'Approved' : key === 'approved' ? 'Approved' : key === 'suspended' ? 'Suspended' : key === 'rejected' ? 'Rejected' : 'Pending');
   const styles = {
     approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    verified: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     pending: 'bg-amber-50 text-amber-700 border-amber-200',
     rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+    suspended: 'bg-slate-100 text-slate-700 border-slate-300',
   };
   const cls = styles[key] || 'bg-slate-50 text-slate-700 border-slate-200';
-  const dot = key === 'approved' ? 'bg-emerald-500' : key === 'rejected' ? 'bg-rose-500' : 'bg-amber-500';
-  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escapeHtml(label || status || 'Pending')}</span>`;
+  const dot = (key === 'approved' || key === 'verified' || key === 'active') ? 'bg-emerald-500' : key === 'rejected' ? 'bg-rose-500' : key === 'suspended' ? 'bg-slate-500' : 'bg-amber-500';
+  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escapeHtml(display)}</span>`;
 }
 
 function renderPeopleRows(items, emptyLabel, opts = {}) {
@@ -115,6 +126,7 @@ async function init() {
     dashboard: 'Overview',
     academic: 'Academic Management',
     records: 'Student Records',
+    verification: 'Student Verification',
     'academic-enrolments': 'Academic Enrolments',
     users: 'All Users',
     registrations: 'Registration Approvals',
@@ -191,11 +203,11 @@ async function init() {
     }
 
     if (statsTarget) {
-      const pendingRegs = profiles.filter((p) => p.role === 'student' && p.status === 'Pending').length;
+      const pendingRegs = profiles.filter((p) => p.role === 'student' && String(p.verificationStatus || 'Pending') === 'Pending').length;
       const pendingEnrolments = enrolments.filter((e) => e.status === 'Pending').length;
       statsTarget.insertAdjacentHTML('beforeend', `
         <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div><p class="text-sm text-slate-500 font-medium uppercase tracking-wider">Pending registrations</p><h3 class="text-2xl font-bold mt-1 text-slate-900">${pendingRegs}</h3><p class="text-xs text-slate-500 mt-1">Awaiting admin approval</p></div>
+          <div><p class="text-sm text-slate-500 font-medium uppercase tracking-wider">Pending verification</p><h3 class="text-2xl font-bold mt-1 text-slate-900">${pendingRegs}</h3><p class="text-xs text-slate-500 mt-1">Awaiting verification</p></div>
           <div class="p-3 bg-amber-50 rounded-lg text-amber-700"><i data-lucide="clipboard-check"></i></div>
         </div>
         <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -310,15 +322,20 @@ async function init() {
     function renderRegistrations() {
       if (!registrationsBody) return;
       const filter = registrationFilter?.value || 'Pending';
-      const order = { Pending: 0, Rejected: 1, Approved: 2 };
+      const order = { Pending: 0, Rejected: 1, Suspended: 2, Approved: 3 };
       const list = students
         .filter((p) => filter === 'all' || p.status === filter)
-        .sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        .sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       registrationsBody.innerHTML = list.length ? list.map((p) => {
         const status = p.status || 'Pending';
+        const verification = String(p.verificationStatus || 'Pending');
+        const needsVerification = verification !== 'Approved';
         const actions = [
-          status !== 'Approved' ? `<button type="button" data-reg-action="approve" data-user-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve</button>` : '',
+          needsVerification
+            ? `<button type="button" data-reg-action="verify-tab" class="px-3 py-1.5 rounded-lg border border-cyan-300 text-cyan-700 text-xs font-semibold hover:bg-cyan-50">Verify first</button>`
+            : (status !== 'Active' && status !== 'Approved') ? `<button type="button" data-reg-action="approve" data-user-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve</button>` : '',
           status !== 'Rejected' ? `<button type="button" data-reg-action="reject" data-user-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50">Reject</button>` : '',
+          status === 'Suspended' ? `<button type="button" data-reg-action="reactivate" data-user-id="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700">Reactivate</button>` : '',
         ].join(' ');
         return `
           <tr class="hover:bg-slate-50/60">
@@ -327,7 +344,7 @@ async function init() {
             <td class="p-4 text-slate-600">${escapeHtml(p.regno || '—')}</td>
             <td class="p-4">${statusBadge(status)}</td>
             <td class="p-4 text-slate-500">${escapeHtml(formatDate(p.createdAt))}</td>
-            <td class="p-4 text-right"><div class="flex justify-end gap-2 flex-wrap">${actions}</div>${status === 'Rejected' && p.statusNote ? `<p class="text-xs text-rose-600 mt-1">${escapeHtml(p.statusNote)}</p>` : ''}</td>
+            <td class="p-4 text-right"><div class="flex justify-end gap-2 flex-wrap">${actions}</div>${status === 'Rejected' && p.statusNote ? `<p class="text-xs text-rose-600 mt-1">${escapeHtml(p.statusNote)}</p>` : ''}${status === 'Suspended' && (p.suspendedReason || p.statusNote) ? `<p class="text-xs text-slate-600 mt-1">${escapeHtml(p.suspendedReason || p.statusNote)}</p>` : ''}</td>
           </tr>`;
       }).join('') : `<tr><td class="p-4 text-slate-500" colspan="6">No registrations match this filter.</td></tr>`;
     }
@@ -381,26 +398,40 @@ async function init() {
       const button = event.target.closest('[data-reg-action]');
       if (!button) return;
       const action = button.dataset.regAction;
-      const note = action === 'reject' ? (prompt('Reason for rejection (optional):') || '') : '';
+      if (action === 'verify-tab') {
+        window.switchTab?.('verification');
+        return;
+      }
+      const note = action === 'reject'
+        ? (prompt('Reason for rejection (optional):') || '')
+        : action === 'reactivate' ? (prompt('Reason for reactivation (optional):') || '') : (prompt('Approval comment (optional):') || 'Approved after verification.');
+      if (action === 'reject' && !note.trim()) {
+        setBlockStatus(registrationStatus, 'A reason is required to reject a registration.');
+        return;
+      }
       button.disabled = true;
       setBlockStatus(registrationStatus, 'Saving…', 'info');
-      const { error } = await adminSetAccountStatus({
-        userId: button.dataset.userId,
-        status: action === 'approve' ? 'Approved' : 'Rejected',
-        note,
-      });
+      let result;
+      if (action === 'reactivate') {
+        result = await adminReactivateStudent({ studentId: button.dataset.userId, reason: note });
+      } else {
+        result = await adminSetAccountStatus({
+          userId: button.dataset.userId,
+          status: action === 'approve' ? 'Approved' : 'Rejected',
+          note,
+        });
+      }
       button.disabled = false;
-      if (error) {
-        setBlockStatus(registrationStatus, error);
+      if (result.error) {
+        setBlockStatus(registrationStatus, result.error);
         return;
       }
       const profile = students.find((p) => p.id === button.dataset.userId);
-      if (profile) {
-        profile.status = action === 'approve' ? 'Approved' : 'Rejected';
-        profile.statusNote = note;
-      }
-      setBlockStatus(registrationStatus, `Registration ${action === 'approve' ? 'approved' : 'rejected'}.`, 'success');
+      if (profile && result.data) Object.assign(profile, result.data);
+      const msg = action === 'approve' ? 'approved' : action === 'reactivate' ? 'reactivated' : 'rejected';
+      setBlockStatus(registrationStatus, `Registration ${msg}.`, 'success');
       refreshApprovalViews();
+      refreshVerification?.();
     });
 
     courseForm?.addEventListener('submit', async (event) => {
@@ -819,6 +850,378 @@ async function init() {
     });
 
     refreshAcademicViews();
+
+    // -----------------------------------------------------------------------
+    // Student verification & approval management
+    // -----------------------------------------------------------------------
+    const verificationBody = document.getElementById('verification-table-body');
+    const verificationStatus = document.getElementById('verification-status');
+    const verificationSearch = document.getElementById('verification-search');
+    const verificationProgrammeFilter = document.getElementById('verification-programme-filter');
+    const verificationYearFilter = document.getElementById('verification-year-filter');
+    const verificationLevelFilter = document.getElementById('verification-level-filter');
+    const verificationStatusFilter = document.getElementById('verification-status-filter');
+    const verificationModal = document.getElementById('verification-modal');
+    const verificationModalTitle = document.getElementById('verification-modal-title');
+    const verificationModalBody = document.getElementById('verification-modal-body');
+    const verificationModalSelects = document.getElementById('verification-modal-selects');
+    const verificationModalReasonWrap = document.getElementById('verification-modal-reason-wrap');
+    const verificationModalReason = document.getElementById('verification-modal-reason');
+    const verificationModalConfirm = document.getElementById('verification-modal-confirm');
+    const verificationModalCancel = document.getElementById('verification-modal-cancel');
+    const verificationModalClose = document.getElementById('verification-modal-close');
+    const verifyProgramme = document.getElementById('verify-programme');
+    const verifyYear = document.getElementById('verify-year');
+    const verifyLevel = document.getElementById('verify-level');
+
+    const currentEnrolmentByStudent = new Map();
+    studentEnrolments.forEach((item) => {
+      const existing = currentEnrolmentByStudent.get(item.studentId);
+      const newer = !existing
+        || (item.isCurrent && !existing.isCurrent)
+        || (item.isCurrent === existing.isCurrent && String(item.createdAt || '').localeCompare(String(existing.createdAt || '')) > 0);
+      if (newer) currentEnrolmentByStudent.set(item.studentId, item);
+    });
+    const programmeById = new Map(programmes.map((item) => [item.id, item]));
+    const yearById = new Map(years.map((item) => [item.id, item]));
+    const levelById = new Map(levels.map((item) => [item.id, item]));
+    const officialByRegno = new Map(studentRecords.map((item) => [String(item.regno || '').trim().toUpperCase(), item]));
+
+    function academicYearIdFor(student) {
+      const enrolment = currentEnrolmentByStudent.get(student.id);
+      return student.verifiedAcademicYearId || enrolment?.academicYearId || '';
+    }
+
+    function programmeIdFor(student) {
+      const enrolment = currentEnrolmentByStudent.get(student.id);
+      const official = officialByRegno.get(String(student.regno || '').trim().toUpperCase());
+      return student.verifiedProgrammeId || enrolment?.programmeId || official?.programmeId || '';
+    }
+
+    function enrichStudent(student) {
+      const enrolment = currentEnrolmentByStudent.get(student.id);
+      const official = officialByRegno.get(String(student.regno || '').trim().toUpperCase());
+      const programme = programmeById.get(programmeIdFor(student));
+      student.programmeName = programme?.name || student.programmeName || official?.programmeName || 'Not assigned';
+      student.programmeCode = programme?.code || student.programmeCode || '';
+      student.academicYear = yearById.get(student.verifiedAcademicYearId)?.label || enrolment?.academicYear || student.academicYear || '';
+      student.levelName = levelById.get(student.verifiedLevelId)?.name || enrolment?.levelName || student.levelName || '';
+      student.enrolmentStatus = enrolment?.status || student.enrolmentStatus || 'Not created';
+      student.officialRecord = official || null;
+      return student;
+    }
+
+    fillSelect(verificationProgrammeFilter, programmes, 'id', (item) => `${item.code} — ${item.name}`, 'All programmes');
+    fillSelect(verificationYearFilter, years, 'id', (item) => item.label, 'All academic years');
+    fillSelect(verificationLevelFilter, levels, 'id', (item) => `${item.code} — ${item.name}`, 'All academic levels');
+    fillSelect(verifyProgramme, programmes, 'id', (item) => `${item.code} — ${item.name}`, 'Auto-detect');
+    fillSelect(verifyYear, years, 'id', (item) => item.label, 'Current active year');
+    fillSelect(verifyLevel, levels, 'id', (item) => `${item.code} — ${item.name}`, 'First active level');
+
+    function getFilteredVerificationStudents() {
+      const term = String(verificationSearch?.value || '').trim().toLowerCase();
+      const programme = verificationProgrammeFilter?.value || '';
+      const year = verificationYearFilter?.value || '';
+      const level = verificationLevelFilter?.value || '';
+      const statusFilter = verificationStatusFilter?.value || '';
+      return students.filter((student) => {
+        const haystack = `${student.fullname || ''} ${student.regno || ''} ${student.email || ''}`.toLowerCase();
+        const matchesTerm = !term || haystack.includes(term);
+        const matchesProgramme = !programme || programmeIdFor(student) === programme;
+        const matchesYear = !year || academicYearIdFor(student) === year || String(student.academicYear || '') === year;
+        const matchesLevel = !level || student.verifiedLevelId === level || (currentEnrolmentByStudent.get(student.id)?.levelId === level);
+        const accountStatus = String(student.status || 'Pending');
+        const verification = String(student.verificationStatus || 'Pending');
+        const matchesStatus = !statusFilter
+          || (statusFilter === 'Suspended' ? accountStatus === 'Suspended' : verification === statusFilter);
+        return matchesTerm && matchesProgramme && matchesYear && matchesLevel && matchesStatus;
+      });
+    }
+
+    function verificationDetailHtml(student) {
+      const official = student.officialRecord;
+      const fields = [
+        ['Full name', student.fullname],
+        ['Registration number', student.regno],
+        ['Email address', student.email],
+        ['Academic programme', student.programmeName],
+        ['Academic year', student.academicYear || 'Not assigned'],
+        ['Academic level', student.levelName || 'Not assigned'],
+        ['Account registration date', formatDate(student.createdAt)],
+        ['Verification status', student.verificationStatus || 'Pending'],
+        ['Verification reason', student.verificationReason || student.verificationNote || '—'],
+        ['Account status', student.status || 'Pending'],
+        ['Enrolment status', student.enrolmentStatus],
+        ['Official record', official ? `${official.fullname} (${official.regno}) — ${official.programmeName || 'No programme recorded'}` : 'No exact registration-number record found'],
+      ];
+      return `<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">${fields.map(([label, value]) => `
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+          <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">${escapeHtml(label)}</dt>
+          <dd class="mt-1 text-sm text-slate-800 break-words">${escapeHtml(value || '—')}</dd>
+        </div>`).join('')}</dl>`;
+    }
+
+    function renderVerification() {
+      if (!verificationBody) return;
+      const list = getFilteredVerificationStudents();
+      setText('verification-showing', `Showing ${list.length} of ${students.length}`);
+      verificationBody.innerHTML = list.length ? list.map((student) => {
+        const accountStatus = String(student.status || 'Pending');
+        const verification = String(student.verificationStatus || 'Pending');
+        const actions = [
+          `<button type="button" data-v-action="details" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">View Details</button>`,
+          verification !== 'Verified' ? `<button type="button" data-v-action="verify" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg border border-cyan-300 text-cyan-700 text-xs font-semibold hover:bg-cyan-50">Verify</button>` : '',
+          `<button type="button" data-v-action="approve" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Approve</button>`,
+          `<button type="button" data-v-action="reject" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-50">Reject</button>`,
+          accountStatus !== 'Suspended' ? `<button type="button" data-v-action="suspend" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg border border-slate-400 text-slate-700 text-xs font-semibold hover:bg-slate-100">Suspend</button>` : '',
+          (accountStatus === 'Suspended' || accountStatus === 'Rejected' || verification === 'Rejected') ? `<button type="button" data-v-action="reactivate" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700">Reactivate</button>` : '',
+          `<button type="button" data-v-action="history" data-id="${escapeHtml(student.id)}" class="px-2.5 py-1 rounded-lg border border-indigo-300 text-indigo-700 text-xs font-semibold hover:bg-indigo-50">View History</button>`,
+        ].join('');
+        return `
+          <tr class="hover:bg-slate-50/60 align-top">
+            <td class="p-4"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-semibold shrink-0">${escapeHtml(getInitials(student.fullname || student.email))}</div><span class="font-medium text-slate-900">${escapeHtml(student.fullname || '—')}</span></div></td>
+            <td class="p-4 text-slate-600">${escapeHtml(student.regno || '—')}</td>
+            <td class="p-4 text-slate-600">${escapeHtml(student.email || '—')}</td>
+            <td class="p-4 text-slate-700">${escapeHtml(student.programmeName || 'Not assigned')}</td>
+            <td class="p-4 text-slate-600">${escapeHtml(student.academicYear || '—')}</td>
+            <td class="p-4 text-slate-600">${escapeHtml(student.levelName || '—')}</td>
+            <td class="p-4 text-slate-500 text-xs">${escapeHtml(formatDate(student.createdAt))}</td>
+            <td class="p-4">${statusBadge(verification)}${verification === 'Rejected' && student.verificationReason ? `<p class="text-xs text-rose-600 mt-1">${escapeHtml(student.verificationReason)}</p>` : ''}</td>
+            <td class="p-4">${statusBadge(accountStatus)}</td>
+            <td class="p-4">${statusBadge(student.enrolmentStatus || 'Pending', student.enrolmentStatus || 'Not created')}</td>
+            <td class="p-4 text-right"><div class="flex justify-end gap-1.5 flex-wrap">${actions}</div></td>
+          </tr>`;
+      }).join('') : `<tr><td class="p-4 text-slate-500" colspan="11">No students match these filters.</td></tr>`;
+    }
+
+    function refreshVerification() {
+      students.forEach(enrichStudent);
+      setText('verification-pending-count', String(students.filter((p) => String(p.verificationStatus || 'Pending') === 'Pending' && String(p.status || '') !== 'Suspended').length));
+      setText('verification-approved-count', String(students.filter((p) => String(p.verificationStatus || '') === 'Verified' && String(p.status || '') === 'Approved').length));
+      setText('verification-rejected-count', String(students.filter((p) => String(p.verificationStatus || '') === 'Rejected' || String(p.status || '') === 'Rejected').length));
+      setText('verification-suspended-count', String(students.filter((p) => String(p.status || '') === 'Suspended').length));
+      renderVerification();
+    }
+
+    let verificationAction = null;
+    function openVerificationModal({ title, bodyHtml, action = null, showSelects = false, showReason = false, confirmLabel = 'Confirm' }) {
+      verificationAction = action;
+      if (verificationModalTitle) verificationModalTitle.textContent = title;
+      if (verificationModalBody) verificationModalBody.innerHTML = bodyHtml;
+      if (verificationModalSelects) verificationModalSelects.classList.toggle('hidden', !showSelects);
+      if (verificationModalReasonWrap) verificationModalReasonWrap.classList.toggle('hidden', !showReason);
+      if (verificationModalReason) verificationModalReason.value = '';
+      if (verificationModalConfirm) verificationModalConfirm.textContent = confirmLabel;
+      if (verificationModal) {
+        verificationModal.classList.remove('hidden');
+        verificationModal.classList.add('flex');
+      }
+    }
+
+    function closeVerificationModal() {
+      verificationAction = null;
+      if (verificationModal) {
+        verificationModal.classList.add('hidden');
+        verificationModal.classList.remove('flex');
+      }
+    }
+
+    async function handleVerificationAction(button) {
+      const student = students.find((p) => p.id === button.dataset.id);
+      if (!student) return;
+      const action = button.dataset.vAction;
+      enrichStudent(student);
+
+      if (action === 'details') {
+        openVerificationModal({
+          title: `Student details — ${student.fullname}`,
+          bodyHtml: verificationDetailHtml(student),
+          action: { kind: 'dismiss', studentId: student.id },
+          confirmLabel: 'Close',
+        });
+        adminLogVerificationView({ studentId: student.id, action: 'ViewDetails' }).catch(() => {});
+        return;
+      }
+
+      if (action === 'history') {
+        const actions = await getVerificationActions(student.id).catch(() => []);
+        const body = actions.length ? `<div class="space-y-2">${actions.map((item) => `
+          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+            <div class="flex items-center justify-between gap-3"><span class="font-semibold text-slate-800">${escapeHtml(item.action)}</span><span class="text-xs text-slate-500">${escapeHtml(formatDate(String(item.createdAt || '').slice(0,10)))} ${escapeHtml(String(item.createdAt || '').slice(11,16))}</span></div>
+            <p class="text-xs text-slate-600 mt-1">By ${escapeHtml(item.adminName || 'Administrator')}</p>
+            ${(item.previousStatus || item.newStatus) ? `<p class="text-xs text-slate-600 mt-1"><span class="font-medium">Status:</span> ${escapeHtml(item.previousStatus || '—')} → ${escapeHtml(item.newStatus || '—')}</p>` : ''}
+            ${item.reason ? `<p class="text-sm text-slate-700 mt-1"><span class="font-medium">Reason/comment:</span> ${escapeHtml(item.reason)}</p>` : ''}
+          </div>`).join('')}</div>` : '<div class="p-4 rounded-lg bg-slate-50 text-slate-500">No administrative actions recorded yet.</div>';
+        openVerificationModal({
+          title: `Verification history — ${student.fullname}`,
+          bodyHtml: body,
+          action: { kind: 'dismiss', studentId: student.id },
+          confirmLabel: 'Close',
+        });
+        adminLogVerificationView({ studentId: student.id, action: 'ViewHistory' }).catch(() => {});
+        return;
+      }
+
+      if (action === 'verify') {
+        const official = await lookupStudentRecord({ regno: student.regno, fullname: student.fullname }).catch(() => ({ found: false }));
+        const matchedProgramme = programmes.find((p) => p.name === official.programme_name || p.code === official.programme_name);
+        if (verifyProgramme) verifyProgramme.value = student.verifiedProgrammeId || student.officialRecord?.programmeId || matchedProgramme?.id || '';
+        if (verifyYear) verifyYear.value = academicYearIdFor(student);
+        if (verifyLevel) verifyLevel.value = levelById.has(student.verifiedLevelId) ? student.verifiedLevelId : '';
+        const matchNotice = official.found
+          ? `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm"><i data-lucide="circle-check" class="inline w-4 h-4 mr-1"></i> Official record matched: ${escapeHtml(official.full_name || student.fullname)} (${escapeHtml(official.registration_number || student.regno)}) — ${escapeHtml(official.programme_name || 'programme not specified')}.</div>`
+          : `<div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm"><i data-lucide="triangle-alert" class="inline w-4 h-4 mr-1"></i> No official record matched this name and registration number. Confirm the details before verifying.</div>`;
+        openVerificationModal({
+          title: `Verify student — ${student.fullname}`,
+          bodyHtml: `${matchNotice}<div class="mt-4">${verificationDetailHtml(student)}</div><p class="text-xs text-slate-500 mt-4">You can confirm or override the programme, academic year and level before completing verification.</p>`,
+          action: { kind: 'verify', studentId: student.id },
+          showSelects: true,
+          showReason: true,
+          confirmLabel: 'Verify student',
+        });
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+        return;
+      }
+
+      const configs = {
+        approve: {
+          title: `Approve account — ${student.fullname}`,
+          body: `<p class="text-sm text-slate-700">Approve this student's account? The account is only activated after verification against official records. This action is recorded in the audit history.</p><div class="mt-3">${verificationDetailHtml(student)}</div>`,
+          label: 'Approve account',
+          needsReason: false,
+        },
+        reject: {
+          title: `Reject verification — ${student.fullname}`,
+          body: `<p class="text-sm text-slate-700">Reject this student's verification request? A reason is required and will be shown to the student and recorded in the audit history.</p><div class="mt-3">${verificationDetailHtml(student)}</div>`,
+          label: 'Reject verification',
+          needsReason: true,
+        },
+        suspend: {
+          title: `Suspend account — ${student.fullname}`,
+          body: `<p class="text-sm text-slate-700">Temporarily suspend this student? Protected features will be blocked, but student records, enrolments and logbook entries are preserved. A reason is required.</p><div class="mt-3">${verificationDetailHtml(student)}</div>`,
+          label: 'Suspend account',
+          needsReason: true,
+        },
+        reactivate: {
+          title: `Reactivate account — ${student.fullname}`,
+          body: `<p class="text-sm text-slate-700">Restore this student's access? This action is recorded in the audit history. If verification was rejected, the student will be returned to pending verification.</p><div class="mt-3">${verificationDetailHtml(student)}</div>`,
+          label: 'Reactivate account',
+          needsReason: false,
+        },
+      };
+      const config = configs[action];
+      if (!config) return;
+      openVerificationModal({
+        title: config.title,
+        bodyHtml: config.body,
+        action: { kind: action, studentId: student.id },
+        showReason: true,
+        confirmLabel: config.label,
+      });
+    }
+
+    async function confirmVerificationAction() {
+      const state = verificationAction;
+      if (!state) return;
+      if (state.kind === 'dismiss') {
+        closeVerificationModal();
+        return;
+      }
+      const student = students.find((p) => p.id === state.studentId);
+      if (!student) return;
+      const reason = String(verificationModalReason?.value || '').trim();
+      setBlockStatus(verificationStatus, 'Processing…', 'info');
+      try {
+        if (state.kind === 'verify') {
+          const { data, error } = await adminVerifyStudent({
+            studentId: student.id,
+            programmeId: verifyProgramme?.value || null,
+            academicYearId: verifyYear?.value || null,
+            levelId: verifyLevel?.value || null,
+            reason,
+          });
+          if (error) throw new Error(error);
+          Object.assign(student, data);
+          setBlockStatus(verificationStatus, `${student.fullname} verified against the official student records.`, 'success');
+        } else if (state.kind === 'approve') {
+          if (String(student.verificationStatus || 'Pending') !== 'Approved' && String(student.verificationStatus || 'Pending') !== 'Verified') {
+            throw new Error('Verify this student against official records before approving the account.');
+          }
+          const { data, error } = await adminSetAccountStatus({
+            userId: student.id,
+            status: 'Approved',
+            note: reason || 'Approved after verification.',
+          });
+          if (error) throw new Error(error);
+          Object.assign(student, data);
+          setBlockStatus(verificationStatus, `${student.fullname} approved. Full access is now available.`, 'success');
+        } else if (state.kind === 'reject') {
+          if (!reason) throw new Error('A reason is required to reject a verification request.');
+          const verificationResult = await adminSetVerificationStatus({ studentId: student.id, status: 'Rejected', reason });
+          if (verificationResult.error) throw new Error(verificationResult.error);
+          const accountResult = await adminSetAccountStatus({ userId: student.id, status: 'Rejected', note: reason });
+          if (accountResult.error) throw new Error(accountResult.error);
+          Object.assign(student, accountResult.data);
+          student.verificationStatus = 'Rejected';
+          student.verificationReason = reason;
+          setBlockStatus(verificationStatus, `${student.fullname} rejected. The reason has been recorded.`, 'success');
+        } else if (state.kind === 'suspend') {
+          if (!reason) throw new Error('A reason is required to suspend an account.');
+          const { data, error } = await adminSetAccountStatus({
+            userId: student.id,
+            status: 'Suspended',
+            note: reason,
+          });
+          if (error) throw new Error(error);
+          Object.assign(student, data);
+          setBlockStatus(verificationStatus, `${student.fullname} suspended. Student records and logbooks were preserved.`, 'success');
+        } else if (state.kind === 'reactivate') {
+          const { data, error } = await adminReactivateStudent({ studentId: student.id, reason });
+          if (error) throw new Error(error);
+          Object.assign(student, data);
+          if (String(student.verificationStatus || '') === 'Rejected') {
+            const reset = await adminSetVerificationStatus({
+              studentId: student.id,
+              status: 'Pending',
+              reason: reason || 'Account reactivated; awaiting re-verification.',
+            });
+            if (reset.error) throw new Error(reset.error);
+            Object.assign(student, reset.data);
+            student.verificationStatus = 'Pending';
+            student.verificationReason = '';
+          }
+          setBlockStatus(verificationStatus, `${student.fullname} reactivated.`, 'success');
+        }
+        closeVerificationModal();
+        refreshVerification();
+      } catch (error) {
+        setBlockStatus(verificationStatus, error.message || 'Unable to complete this action.');
+      }
+    }
+
+    verificationBody?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-v-action]');
+      if (!button) return;
+      button.disabled = true;
+      try {
+        await handleVerificationAction(button);
+      } catch (error) {
+        setBlockStatus(verificationStatus, error.message || 'Unable to open this action.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    verificationSearch?.addEventListener('input', renderVerification);
+    verificationProgrammeFilter?.addEventListener('change', renderVerification);
+    verificationYearFilter?.addEventListener('change', renderVerification);
+    verificationStatusFilter?.addEventListener('change', renderVerification);
+    verificationModalConfirm?.addEventListener('click', confirmVerificationAction);
+    verificationModalCancel?.addEventListener('click', closeVerificationModal);
+    verificationModalClose?.addEventListener('click', closeVerificationModal);
+    verificationModal?.addEventListener('click', (event) => {
+      if (event.target === verificationModal) closeVerificationModal();
+    });
+    refreshVerification();
 
     // System data inventory (admin-appropriate: counts, not review actions)
     if (systemStats) {

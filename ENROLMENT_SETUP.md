@@ -6,7 +6,7 @@ The frontend for self-registration, admin approval, course catalogue, and enrolm
 
 1. Open your Supabase project → **SQL Editor**.
 2. Paste the entire contents of `enrolment_schema.sql` and run it.
-3. If this is a brand-new project, run `supabase_schema.sql` first, then `enrolment_schema.sql`.
+3. If this is a brand-new project, run `supabase_schema.sql` first, then `enrolment_schema.sql`, then `academic_schema.sql` and `verification_schema.sql` for the full academic and verification workflow (see `ACADEMIC_SETUP.md`).
 
 The migration is idempotent. It:
 - adds `account_status` (`Pending` / `Approved` / `Rejected`) to `profiles`;
@@ -19,7 +19,7 @@ The migration is idempotent. It:
 
 1. Student registers at `register.html` → profile is created with `account_status = Pending`.
 2. Student signs in → lands on `pending_approval.html` until an admin approves.
-3. Admin opens `admin_dashboard.html` → **Registrations** tab → Approve or Reject.
+3. Admin opens `admin_dashboard.html` → **Student Verification** tab → Verify against official records, then Approve or Reject. The legacy **Registrations** tab still works for existing accounts.
 4. Approved student lands on `my_enrolment.html`, picks a course, and submits an application.
 5. Admin opens **Enrolments** tab → Verify or Reject (rejection requires a reason).
 6. Only after both approvals can the student submit logbook entries. A default `GENERAL` course is created for legacy students.

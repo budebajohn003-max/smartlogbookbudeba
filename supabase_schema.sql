@@ -10,7 +10,8 @@
 -- IMPORTANT: Run the SQL only (do not include any surrounding chat/text).
 -- After this file, run enrolment_schema.sql (courses, enrolments, approval
 -- status, admin RPCs), then academic_schema.sql (programmes, years, levels,
--- official student records, verified enrolments and course assignment).
+-- official student records, verified enrolments and course assignment), then
+-- verification_schema.sql (verification status, suspension and audit trail).
 
 begin;
 

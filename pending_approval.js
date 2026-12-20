@@ -3,6 +3,7 @@ import {
   logoutUser,
   getLandingPage,
   getMyEnrolments,
+  hasStudentAccess,
   escapeHtml,
 } from './logbook_service.js';
 
@@ -19,26 +20,56 @@ function setStatus(message, type = 'info') {
 }
 
 function render(user) {
-  const status = String(user.status || 'Pending').trim().toLowerCase();
-  const note = String(user.statusNote || '').trim();
+  const account = String(user.accountStatus || user.status || 'Pending').trim().toLowerCase();
+  const verification = String(user.verificationStatus || 'Pending').trim().toLowerCase();
+  const reason = String(user.verificationReason || user.suspendedReason || user.verificationNote || user.statusNote || '').trim();
 
-  if (status === 'approved') {
-    setStatus('Your registration is approved. Checking your enrolment…', 'success');
+  if (hasStudentAccess(user)) {
+    setStatus('Your account is verified and approved. Checking your academic enrolment…', 'success');
     window.location.replace('my_academic.html');
     return;
   }
 
-  const rejected = status === 'rejected';
-  if (titleEl) titleEl.textContent = rejected ? 'Registration not approved' : 'Awaiting admin approval';
+  let title = 'Pending verification';
+  let icon = 'fa-hourglass-half';
+  let tone = 'pending';
+  let message = 'Your academic information is awaiting administrator verification. An administrator will check your registration details against official student records.';
+
+  if (account === 'suspended') {
+    title = 'Account suspended';
+    icon = 'fa-ban';
+    tone = 'rejected';
+    message = 'Your account is currently suspended. Please contact the system administrator.';
+  } else if (verification === 'rejected') {
+    title = 'Verification rejected';
+    icon = 'fa-circle-xmark';
+    tone = 'rejected';
+    message = 'Your verification request was rejected. Please review the administrator\'s comments.';
+  } else if (account === 'rejected') {
+    title = 'Account not approved';
+    icon = 'fa-circle-xmark';
+    tone = 'rejected';
+    message = 'Your account was not approved by the administrator.';
+  } else if (verification === 'approved' && (account === 'pending' || account === 'rejected')) {
+    title = 'Verified, awaiting account activation';
+    icon = 'fa-user-check';
+    tone = 'pending';
+    message = 'Your academic information was verified. Your account is waiting for final administrator approval.';
+  }
+
+  if (reason && (tone === 'rejected' || account === 'suspended')) {
+    message += `<br><strong>Reason / comment:</strong> ${escapeHtml(reason)}`;
+  }
+  if (tone === 'rejected' && account !== 'suspended') {
+    message += '<br>Please contact the administrator to correct your details and request re-verification.';
+  }
+
+  if (titleEl) titleEl.textContent = title;
   if (iconEl) {
-    iconEl.className = `approval-icon ${rejected ? 'rejected' : 'pending'}`;
-    iconEl.innerHTML = `<i class="fa-solid ${rejected ? 'fa-circle-xmark' : 'fa-hourglass-half'}" aria-hidden="true"></i>`;
+    iconEl.className = `approval-icon ${tone}`;
+    iconEl.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
   }
-  if (messageEl) {
-    messageEl.innerHTML = rejected
-      ? `Your registration was not approved.${note ? `<br><strong>Reason:</strong> ${escapeHtml(note)}` : ''}<br>Ask the administrator to review your details, then check again.`
-      : 'Your account was created and is waiting for administrator approval. Once approved, you can choose a course and complete enrolment before submitting logbooks.';
-  }
+  if (messageEl) messageEl.innerHTML = message;
   setStatus('', 'info');
 }
 
@@ -52,9 +83,13 @@ async function check() {
     window.location.replace(getLandingPage(user));
     return;
   }
+  if (!hasStudentAccess(user)) {
+    render(user);
+    return;
+  }
   try {
     const enrolments = await getMyEnrolments(user.id);
-    if (user.status === 'Approved' && !enrolments.some((item) => item.status === 'Approved')) {
+    if (!enrolments.some((item) => item.status === 'Approved')) {
       window.location.replace('my_academic.html');
       return;
     }

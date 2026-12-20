@@ -5,6 +5,7 @@ import {
   getMyEnrolments,
   getMyStudentEnrolments,
   getLandingPage,
+  hasStudentAccess,
   escapeHtml,
   formatDate,
   getInitials,
@@ -15,6 +16,8 @@ if (!currentUser) {
   window.location.replace('index.html');
 } else if (currentUser.role !== 'student') {
   window.location.replace(getLandingPage(currentUser));
+} else if (!hasStudentAccess(currentUser)) {
+  window.location.replace('pending_approval.html');
 } else {
   bindLogout();
   renderUserIdentity(currentUser);
