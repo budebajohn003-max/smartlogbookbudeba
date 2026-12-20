@@ -118,7 +118,7 @@
   </div>
   <noscript><p style="padding:16px">JavaScript is required to submit logbooks.</p></noscript>
   <script type="module">
-    import { createLogbookEntry, getCurrentUser, getLandingPage, logoutUser, getInitials } from './logbook_service.js';
+    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, logoutUser, getInitials } from './logbook_service.js';
 
     const statusEl = document.getElementById('form-status');
     const locationInput = document.getElementById('location');
@@ -145,6 +145,10 @@
     if (currentUser.role !== 'student') {
       window.location.replace(getLandingPage(currentUser));
       throw new Error('Wrong role');
+    }
+    if (!hasStudentAccess(currentUser)) {
+      window.location.replace('pending_approval.html');
+      throw new Error('Student access not approved');
     }
 
     document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = currentUser.fullname || currentUser.email);

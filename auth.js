@@ -120,7 +120,7 @@ if (registerForm) {
         return;
       }
       registerForm.reset();
-      setStatus('Registration successful. Your details were checked against official student records. Confirm your email, then sign in to access your account.', 'success');
+      setStatus('Registration submitted. If your details exactly match the official student records, your account will be verified automatically. If not, an administrator will review your case. Confirm your email, then sign in.', 'success');
     } catch (error) {
       console.error('Registration failed:', error);
       setStatus('Unable to create account. Please try again.', 'error');

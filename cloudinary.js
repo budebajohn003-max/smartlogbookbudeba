@@ -1,6 +1,6 @@
 const cloudName = 'slsavbwe';
 const uploadPreset = 'ml_default';
-const maxFileSize = 10 * 1024 * 1024;
+const maxFileSize = 5 * 1024 * 1024;
 
 export async function uploadLogbookPhoto(file) {
   if (!file) return null;
@@ -8,7 +8,7 @@ export async function uploadLogbookPhoto(file) {
     throw new Error('Please select an image file.');
   }
   if (file.size > maxFileSize) {
-    throw new Error('Image must be 10 MB or smaller.');
+    throw new Error('Image must be 5MB or smaller.');
   }
 
   const formData = new FormData();

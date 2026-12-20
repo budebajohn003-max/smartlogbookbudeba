@@ -197,22 +197,9 @@ export async function registerUser({ fullname, regno, email, password }) {
     return { data: null, error: 'All fields are required.' };
   }
   const cleanEmail = email.trim().toLowerCase();
-  // When academic_schema.sql is applied, signup is checked against the official roster.
-  // If the RPC is not deployed yet, registration keeps working unchanged.
-  const { data: official, error: lookupError } = await supabase.rpc('lookup_student_record', {
-    p_regno: regno.trim(),
-    p_full_name: fullname.trim(),
-  });
-  if (!lookupError) {
-    const matched = (official || []).some((row) => row.found === true);
-    if (!matched) {
-      return {
-        data: null,
-        error: 'Your registration number and full name do not match the official student records. Check the spelling or contact the administrator.',
-      };
-    }
-  }
-
+  // Verification is decided by the database signup trigger, never by the client.
+  // Exact official-record match (regno + name + email) auto-verifies; no match,
+  // duplicate or ambiguous data stays Pending for administrator manual review.
   const { data, error } = await supabase.auth.signUp({
     email: cleanEmail,
     password,
@@ -232,7 +219,7 @@ export async function loginUser({ email, password }) {
   const profile = await getCurrentUser();
   if (profile) return { data: profile, error: null };
 
-  // Fallback when a profile row is missing; keep return shape consistent.
+  // Fallback when a profile row is missing; fail closed (no privileged access).
   return {
     data: {
       id: data.user.id,
@@ -240,9 +227,10 @@ export async function loginUser({ email, password }) {
       regno: data.user.user_metadata?.registration_number || '',
       email: data.user.email || '',
       role: 'student',
-      status: 'Approved',
+      status: 'Pending',
+      accountStatus: 'Pending',
       statusNote: '',
-      verificationStatus: 'Verified',
+      verificationStatus: 'Pending',
       verificationReason: '',
       createdAt: data.user.created_at || null,
     },
