@@ -134,4 +134,4 @@ No live test failed because none were executed. This is stated explicitly rather
 
 ## 9. Deployment note
 
-Nothing in this audit work was committed or pushed. Database fixes exist only as `security_hardening_audit_fixes.sql`. Do not deploy to production until: (a) a backup exists, (b) the full migration has been applied and the 12 scenarios have passed in staging, and (c) deployment is explicitly authorized.
+Frontend fixes and the SQL file were committed as `1a90203` and pushed to `origin/main`; GitHub Pages serves the updated frontend. The database fixes are **not applied** — they exist only as `security_hardening_audit_fixes.sql`. Do not apply them to production until: (a) a backup exists, (b) the full migration has been applied and the 12 scenarios have passed in staging, and (c) deployment is explicitly authorized.
