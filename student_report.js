@@ -1,11 +1,11 @@
-import { getCurrentUser, fetchLogbookStats, logoutUser, getLandingPage, hasStudentAccess, escapeHtml, getInitials } from './logbook_service.js';
+import { getCurrentUser, fetchLogbookStats, logoutUser, getLandingPage, canStudentViewPortal, escapeHtml, getInitials } from './logbook_service.js';
 
 const user = await getCurrentUser();
 if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
-} else if (!hasStudentAccess(user)) {
+} else if (!canStudentViewPortal(user)) {
   window.location.replace('pending_approval.html');
 } else {
   init();

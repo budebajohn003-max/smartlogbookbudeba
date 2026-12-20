@@ -1,7 +1,7 @@
 import {
   getCurrentUser,
   getLandingPage,
-  hasStudentAccess,
+  canStudentViewPortal,
   getOfficialStudentRecord,
   getMyStudentEnrolments,
   getEnrolmentCourses,
@@ -18,7 +18,7 @@ if (!user) {
   window.location.replace('index.html');
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
-} else if (!hasStudentAccess(user)) {
+} else if (!canStudentViewPortal(user)) {
   window.location.replace('pending_approval.html');
 } else {
   init(user);

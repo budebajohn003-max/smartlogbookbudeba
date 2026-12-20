@@ -67,14 +67,14 @@
     </main>
   </div>
   <script type="module">
-    import { getCurrentUser, getMyLogbooks, logoutUser, getLandingPage, hasStudentAccess, escapeHtml, formatDate, getInitials } from './logbook_service.js';
+    import { getCurrentUser, getMyLogbooks, logoutUser, getLandingPage, canStudentViewPortal, escapeHtml, formatDate, getInitials } from './logbook_service.js';
 
     const user = await getCurrentUser();
     if (!user) {
       window.location.replace('index.html');
     } else if (user.role !== 'student') {
       window.location.replace(getLandingPage(user));
-    } else if (!hasStudentAccess(user)) {
+    } else if (!canStudentViewPortal(user)) {
       window.location.replace('pending_approval.html');
     } else {
       document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = user.fullname || user.email);

@@ -1,4 +1,4 @@
-import { loginUser, registerUser, getCurrentUser, logoutUser, getLandingPage } from './logbook_service.js';
+import { loginUser, registerUser, resendSignupConfirmation, getCurrentUser, logoutUser, getLandingPage } from './logbook_service.js';
 
 const page = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -11,6 +11,14 @@ function setStatus(message, type = 'info') {
   el.textContent = message || '';
   el.dataset.type = type;
   el.hidden = !message;
+}
+
+function setStatusHtml(html, type = 'info') {
+  const el = document.getElementById('auth-status');
+  if (!el) return;
+  el.innerHTML = html || '';
+  el.dataset.type = type;
+  el.hidden = !html;
 }
 
 function setBusy(form, busy, busyLabel) {
@@ -81,7 +89,19 @@ if (loginForm) {
     try {
       const { data, error } = await loginUser({ email, password });
       if (error) {
-        setStatus(error, 'error');
+        const lower = String(error).toLowerCase();
+        if (lower.includes('not confirmed')) {
+          setStatusHtml(`${escapeForHtml(error)} <button type="button" id="resend-confirm-login" class="btn-link" style="margin-left:6px;text-decoration:underline;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit;">Resend confirmation email</button>`, 'error');
+          document.getElementById('resend-confirm-login')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            const r = await resendSignupConfirmation(email);
+            setStatus(r.error || 'Confirmation email sent. Check your inbox and spam folder, then sign in.', r.error ? 'error' : 'success');
+          });
+        } else {
+          setStatus(error, 'error');
+        }
         return;
       }
       window.location.href = getLandingPage(data);
@@ -92,6 +112,10 @@ if (loginForm) {
       setBusy(loginForm, false, 'Signing in...');
     }
   });
+}
+
+function escapeForHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 const registerForm = document.getElementById('registerForm');
@@ -114,13 +138,24 @@ if (registerForm) {
     }
     setBusy(registerForm, true, 'Creating account...');
     try {
-      const { error } = await registerUser({ fullname, regno, email, password });
+      const { data, error } = await registerUser({ fullname, regno, email, password });
       if (error) {
         setStatus(error, 'error');
         return;
       }
       registerForm.reset();
-      setStatus('Registration submitted. If your details exactly match the official student records, your account will be verified automatically. If not, an administrator will review your case. Confirm your email, then sign in.', 'success');
+      if (data?.confirmationRequired) {
+        setStatusHtml(`Account created. <strong>Confirm your email</strong> using the link sent to <strong>${escapeForHtml(data.email || email)}</strong>, then sign in. If your details exactly match the official student records, verification may be automatic after sign-in; otherwise an administrator will review your case. <button type="button" id="resend-confirm-register" class="btn-link" style="margin-left:6px;text-decoration:underline;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit;">Resend confirmation email</button>`, 'success');
+        document.getElementById('resend-confirm-register')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Sending...';
+          const r = await resendSignupConfirmation(data.email || email);
+          setStatus(r.error || `Confirmation email sent to ${data.email || email}. Check your inbox and spam folder.`, r.error ? 'error' : 'success');
+        });
+      } else {
+        setStatus('Account created and signed in session established. You can continue to sign in.', 'success');
+      }
     } catch (error) {
       console.error('Registration failed:', error);
       setStatus('Unable to create account. Please try again.', 'error');

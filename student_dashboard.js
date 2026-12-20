@@ -6,6 +6,7 @@ import {
   getMyStudentEnrolments,
   getLandingPage,
   hasStudentAccess,
+  canStudentViewPortal,
   escapeHtml,
   formatDate,
   getInitials,
@@ -16,15 +17,23 @@ if (!currentUser) {
   window.location.replace('index.html');
 } else if (currentUser.role !== 'student') {
   window.location.replace(getLandingPage(currentUser));
-} else if (!hasStudentAccess(currentUser)) {
+} else if (!canStudentViewPortal(currentUser)) {
   window.location.replace('pending_approval.html');
 } else {
   bindLogout();
   renderUserIdentity(currentUser);
+  renderAccessNotice(currentUser);
   checkEnrolmentAndRender(currentUser);
 }
 
 async function checkEnrolmentAndRender(user) {
+  // Pending/rejected (non-suspended) students may view their dashboard.
+  // Do not force enrolment redirects on them; show status/notice instead.
+  if (!hasStudentAccess(user)) {
+    renderStudentDashboard(user);
+    return;
+  }
+
   // Prefer the new academic enrolment when the module is deployed.
   let academicChecked = false;
   try {
@@ -73,6 +82,21 @@ function renderUserIdentity(user) {
   document.querySelectorAll('[data-user-name], .user-name').forEach((el) => { el.textContent = user.fullname || user.email || 'User'; });
   document.querySelectorAll('[data-user-role]').forEach((el) => { el.textContent = user.role; });
   document.querySelectorAll('[data-user-avatar], .avatar').forEach((el) => { el.textContent = getInitials(user.fullname || user.email); });
+}
+
+function renderAccessNotice(user) {
+  const target = document.getElementById('student-access-notice');
+  if (!target) return;
+  if (hasStudentAccess(user)) { target.hidden = true; target.innerHTML = ''; return; }
+  const v = String(user.verificationStatus || 'Pending').toLowerCase();
+  const reason = user.verificationReason || user.statusNote || '';
+  let title = 'Verification pending';
+  let tone = 'pending';
+  let msg = 'Your account can view this dashboard, but protected actions (such as submitting official logbooks) are locked until an administrator verifies your registration and your account is active.';
+  if (v === 'rejected') { title = 'Verification rejected'; tone = 'rejected'; msg = 'Your account can view this dashboard, but protected academic actions are locked because verification was rejected. Contact the administrator to correct your details.'; }
+  target.hidden = false;
+  target.className = `notice ${tone}`;
+  target.innerHTML = `<strong>${escapeHtml(title)}.</strong> ${escapeHtml(msg)}${reason ? ` <span style="display:block;margin-top:6px;"><strong>Comment:</strong> ${escapeHtml(reason)}</span>` : ''}`;
 }
 
 function statusPill(status) {

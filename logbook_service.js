@@ -35,13 +35,24 @@ export function hasStudentAccess(user) {
   return (account === 'Active' || account === 'Approved') && verification === 'Approved';
 }
 
+// Pending (not suspended) students may sign in and view their own status/profile,
+// but cannot perform protected academic actions (e.g. submit logbooks).
+export function canStudentViewPortal(user) {
+  if (!user || normalizeRole(user.role) !== 'student') return false;
+  const account = normalizeAccountStatus(user.status);
+  return account !== 'Suspended';
+}
+
 // Role, verification and approval aware landing page.
 export function getLandingPage(user) {
   if (!user) return 'index.html';
   const role = normalizeRole(user.role);
   if (role === 'admin') return 'admin_dashboard.html';
   if (role === 'supervisor') return 'supervisor_dashboard.html';
-  if (!hasStudentAccess(user)) return 'pending_approval.html';
+  // Role checked before student verification logic.
+  // Pending (non-suspended) students can view their dashboard; suspended students see access status page.
+  const account = normalizeAccountStatus(user.status);
+  if (account === 'Suspended') return 'pending_approval.html';
   return 'student_dashboard.html';
 }
 
@@ -70,8 +81,12 @@ export function getInitials(name) {
 
 function profileFromRow(row) {
   if (!row) return null;
-  const verificationStatus = normalizeVerificationStatus(row.verification_status || row.verified_at ? 'Verified' : 'Pending');
-  const rawAccount = row.account_status || (verificationStatus === 'Approved' ? 'Approved' : 'Pending');
+  // Preserve explicit verification status; only fall back when it is missing.
+  const verificationStatus = normalizeVerificationStatus(
+    row.verification_status ?? (row.verified_at ? 'Verified' : 'Pending')
+  );
+  // Account status is independent from verification. Do not guess "Approved" from verification.
+  const rawAccount = row.account_status ?? 'Pending';
   return {
     id: row.id,
     fullname: row.full_name || row.email || 'User',
@@ -161,7 +176,7 @@ export async function getCurrentUser() {
     console.error('Unable to load profile:', profileError.message);
   }
   if (profile) return profileFromRow(profile);
-  // Fallback when a profile row is missing; role defaults to student for safety.
+  // Fallback when a profile row is missing; fail closed (no privileged access).
   return {
     id: user.id,
     fullname: user.user_metadata?.full_name || user.email || 'User',
@@ -192,6 +207,19 @@ export async function getCurrentUser() {
   };
 }
 
+function humanizeAuthError(error, fallback) {
+  const message = String(error?.message || '').trim();
+  const lower = message.toLowerCase();
+  if (!message) return fallback;
+  if (lower.includes('invalid login credentials')) return 'Incorrect email or password.';
+  if (lower.includes('email not confirmed')) return 'Your email is not confirmed yet. Check your inbox (and spam folder) for the confirmation link, then try again.';
+  if (lower.includes('already registered') || lower.includes('already been registered')) return 'An account with this email already exists. Try signing in instead.';
+  if (lower.includes('password should be at least')) return 'Password must be at least 6 characters.';
+  if (lower.includes('rate limit') || lower.includes('too many requests')) return 'Too many attempts. Please wait a moment and try again.';
+  if (lower.includes('network') || lower.includes('fetch')) return 'Unable to connect. Please check your internet connection and try again.';
+  return message;
+}
+
 export async function registerUser({ fullname, regno, email, password }) {
   if (!fullname || !regno || !email || !password) {
     return { data: null, error: 'All fields are required.' };
@@ -205,8 +233,32 @@ export async function registerUser({ fullname, regno, email, password }) {
     password,
     options: { data: { full_name: fullname.trim(), registration_number: regno.trim() } },
   });
-  if (error) return { data: null, error: error.message };
-  return { data: data.user, error: null };
+  if (error) return { data: null, error: humanizeAuthError(error, 'Unable to create account. Please try again.') };
+
+  // Supabase may return an obfuscated "success" for an existing email when user
+  // enumeration protection is enabled (identities empty). Treat as already-registered.
+  if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { data: null, error: 'An account with this email already exists. Try signing in or use email confirmation if needed.' };
+  }
+
+  const sessionExists = Boolean(data?.session);
+  return {
+    data: {
+      user: data.user,
+      session: data.session,
+      confirmationRequired: !sessionExists,
+      email: cleanEmail,
+    },
+    error: null,
+  };
+}
+
+export async function resendSignupConfirmation(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail) return { error: 'Enter your email address first.' };
+  const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail });
+  if (error) return { error: humanizeAuthError(error, 'Unable to resend confirmation email.') };
+  return { error: null };
 }
 
 export async function loginUser({ email, password }) {
@@ -214,7 +266,7 @@ export async function loginUser({ email, password }) {
     email: email.trim().toLowerCase(),
     password,
   });
-  if (error) return { data: null, error: error.message };
+  if (error) return { data: null, error: humanizeAuthError(error, 'Unable to sign in. Please try again.') };
 
   const profile = await getCurrentUser();
   if (profile) return { data: profile, error: null };

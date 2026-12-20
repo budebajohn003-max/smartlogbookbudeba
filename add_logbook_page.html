@@ -118,7 +118,7 @@
   </div>
   <noscript><p style="padding:16px">JavaScript is required to submit logbooks.</p></noscript>
   <script type="module">
-    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, logoutUser, getInitials } from './logbook_service.js';
+    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials, escapeHtml } from './logbook_service.js';
 
     const statusEl = document.getElementById('form-status');
     const locationInput = document.getElementById('location');
@@ -146,9 +146,19 @@
       window.location.replace(getLandingPage(currentUser));
       throw new Error('Wrong role');
     }
-    if (!hasStudentAccess(currentUser)) {
+    if (!canStudentViewPortal(currentUser)) {
       window.location.replace('pending_approval.html');
-      throw new Error('Student access not approved');
+      throw new Error('Student account suspended');
+    }
+
+    // Allow pending students to view the page, but block actual submission.
+    if (!hasStudentAccess(currentUser)) {
+      const reason = currentUser.verificationReason || currentUser.statusNote || '';
+      showStatus(`Your account can view this page, but you cannot submit official logbooks until an administrator verifies/activates your account.${reason ? ' Comment: ' + reason : ''}`, 'error');
+      submitBtn.disabled = true;
+      submitBtn.title = 'Submission locked until verification/activation is approved.';
+      photoInput.disabled = true;
+      ['date','activities','problem','solution'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = true; });
     }
 
     document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = currentUser.fullname || currentUser.email);
