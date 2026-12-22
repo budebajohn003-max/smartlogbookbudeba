@@ -8,28 +8,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
     <style>
-        .form-panel { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:24px; box-shadow:0 2px 8px rgba(15,23,42,.05); max-width:900px; }
-        .form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-        .form-group { margin-bottom: 16px; }
-        .form-group.full { grid-column: 1 / -1; }
-        .form-group label { display:block; margin-bottom:6px; font-weight:600; font-size:0.92rem; color:#334155; }
-        .form-group input[type="text"], .form-group input[type="date"], .form-group textarea {
-            width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; background:#fff; color:#1e293b;
-        }
-        .form-group input:focus, .form-group textarea:focus { outline:none; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.1); }
-        .form-group input[readonly] { background:#f8fafc; color:#475569; }
-        .form-group textarea { min-height:120px; resize:vertical; }
-        .help { display:block; margin-top:5px; font-size:0.82rem; color:#64748b; }
-        .button-row { display:flex; gap:12px; margin-top:8px; flex-wrap:wrap; }
-        .btn-secondary { padding:10px 18px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-weight:600; cursor:pointer; }
-        .btn-secondary:hover { background:#f8fafc; }
-        .status-message { margin-bottom: 16px; padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; line-height: 1.45; border: 1px solid transparent; display: none; }
-        .status-message.show { display: block; }
-        .status-message.error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-        .status-message.success { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
-        .status-message.info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+        /* Page-specific only; base form/panel styles come from style.css */
         #imagePreview { max-width:100%; max-height:220px; border-radius:8px; display:none; border:1px solid #e5e7eb; margin-top:10px; }
-        @media (max-width: 700px){ .form-grid{ grid-template-columns:1fr; } .form-group.full{ grid-column:auto; } }
+        .form-panel { max-width: 980px; }
     </style>
 </head>
 <body>

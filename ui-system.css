@@ -1,0 +1,67 @@
+/* Smart Logbook premium compact overrides for Tailwind-based pages (admin/supervisor/review) */
+:root{
+  --ui-font:"Inter","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --ui-bg:#f3f6fa; --ui-surface:#fff; --ui-line:#e3e8ef; --ui-ink:#0f172a; --ui-muted:#64748b;
+  --ui-brand:#2563eb; --ui-brand-soft:#eff6ff; --ui-radius:10px;
+}
+html{font-size:15px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:var(--ui-font) !important;background:var(--ui-bg) !important;color:#1e293b}
+/* compact top bars / headers */
+header .text-2xl{font-size:1.3rem !important;line-height:1.25 !important;letter-spacing:-.01em}
+header .text-xl{font-size:1.15rem !important;letter-spacing:-.01em}
+header p.text-sm{font-size:.8rem !important}
+/* cards/panels */
+.rounded-xl{border-radius:var(--ui-radius) !important}
+.shadow-sm{box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 6px rgba(15,23,42,.03) !important}
+.border-slate-200{border-color:var(--ui-line) !important}
+/* tighten common paddings a bit */
+main.p-6, .p-6.space-y-6{padding:18px !important}
+.p-6{padding:18px !important}
+.p-5{padding:16px !important}
+.px-6.py-4{padding-top:12px !important;padding-bottom:12px !important}
+.space-y-6 > :not([hidden]) ~ :not([hidden]){margin-top:16px !important}
+.gap-6{gap:14px !important}
+.gap-5{gap:14px !important}
+/* tables */
+table th{font-size:.69rem !important;letter-spacing:.06em !important;font-weight:700 !important;color:#64748b !important}
+table td{font-size:.82rem !important;vertical-align:middle !important}
+table th, table td{padding-top:10px !important;padding-bottom:10px !important}
+/* forms */
+input[type="text"],input[type="email"],input[type="password"],input[type="date"],input[type="number"],select,textarea{
+  font-size:.84rem !important;border-color:#cfd8e3 !important;border-radius:8px !important;min-height:38px}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(59,130,246,.12) !important;border-color:#3b82f6 !important}
+/* buttons */
+button, a.inline-flex{transition:all .16s ease}
+.bg-cyan-600,.bg-amber-500{box-shadow:0 1px 2px rgba(15,23,42,.08)}
+/* sidebar polish for tailwind sidebars */
+aside#sidebar{background:linear-gradient(180deg,#0f1a2e 0%,#162033 100%) !important;border-right:1px solid rgba(255,255,255,.06)}
+aside#sidebar .bg-slate-950{background:transparent !important}
+aside#sidebar nav a, aside#sidebar nav button{font-size:.82rem !important;border-radius:8px !important}
+aside#sidebar nav a:hover, aside#sidebar nav button:hover{text-decoration:none}
+/* stat cards */
+.text-3xl{font-size:1.7rem !important;letter-spacing:-.02em}
+.text-2xl.font-bold{letter-spacing:-.02em}
+/* badges */
+.rounded-full.text-xs{font-size:.69rem !important;font-weight:700 !important}
+/* mobile topbar consistency */
+.md\:hidden.sticky.top-0{background:#0f1a2e !important;border-bottom:1px solid rgba(255,255,255,.06)}
+/* reduce oversized icon boxes */
+.p-3.bg-amber-50,.p-3.bg-emerald-50,.p-3.bg-sky-50,.p-3.bg-violet-50,.p-3.bg-cyan-50,.p-3.bg-indigo-50{padding:10px !important;border-radius:10px !important}
+/* admin nav active state already styled via classes; make inactive clearer */
+.nav-btn.text-slate-400{color:#a8b8ca !important}
+/* section spacing */
+.space-y-4 > :not([hidden]) ~ :not([hidden]){margin-top:12px !important}
+/* better empty/loading */
+.text-slate-500{color:#64748b}
+/* responsive table wrapper hint */
+.overflow-x-auto{-webkit-overflow-scrolling:touch}
+/* make welcome/focus banners compact */
+.bg-gradient-to-r.p-5{padding:14px 16px !important}
+/* review page */
+.max-w-4xl{max-width:980px !important}
+footer .px-6{padding-left:18px !important;padding-right:18px !important}
+@media (max-width: 768px){
+  main.p-6,.p-6.space-y-6{padding:14px !important}
+  header.px-4, header.px-6{padding-left:14px !important;padding-right:14px !important}
+  .text-3xl{font-size:1.5rem !important}
+}
