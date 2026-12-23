@@ -299,7 +299,7 @@ body.sidebar-open{overflow:hidden}
   .login-container{padding:22px 18px}
 }
 @media (max-width: 420px){
-  .stats-cards{grid-template-columns:1fr}
+  .stats-cards{grid-template-columns:1fr 1fr;gap:10px}
   .status-summary,.report-kpis{grid-template-columns:1fr 1fr !important}
   .content-body{padding:14px 12px 20px}
   .card{flex-direction:row}
