@@ -19,5 +19,11 @@ Date: 2026-12-23
 - Tightened admin/supervisor headers for a cleaner enterprise feel.
 - Removed duplicated inline form CSS from `add_logbook_page.html` (now uses shared system).
 
+### Continuation pass
+- Deduplicated shared component CSS (`.notice`, `.page-status`, `.empty-state-box`, `.filter-select`) in student pages so they inherit `style.css` tokens.
+- Migrated remaining page-specific inline CSS (academic, enrolment, logbooks, status, report, approval) to shared design tokens, radii, shadows and transitions.
+- Added compact utilities in `style.css` (`.btn-sm`, `.btn-full`, `.filter-label`, `.required-mark`, `.auth-status.intro`) and replaced ad-hoc inline styles.
+- Normalized sidebar/mobile-nav markup indentation across student pages.
+
 ## Safety
 - No DB/schema/RLS changes. No service-role keys added. No auth/role logic changes. No modules removed.

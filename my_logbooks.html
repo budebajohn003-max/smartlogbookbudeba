@@ -8,16 +8,16 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    .logbook-list { display: grid; gap: 16px; margin-top: 8px; }
-    .logbook-entry { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(15,23,42,.06); border: 1px solid #e5e7eb; }
+    /* Page-specific only; shared components come from style.css */
+    .logbook-list { display: grid; gap: 14px; margin-top: 8px; }
+    .logbook-entry { background: var(--surface); border-radius: var(--r); padding: 18px; box-shadow: var(--shadow-xs); border: 1px solid var(--line); }
     .logbook-entry header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
-    .logbook-entry h3 { font-size: 1rem; color: #0f172a; margin-bottom: 4px; }
-    .entry-meta { color: #64748b; margin: 10px 0; font-size: 0.92rem; line-height: 1.5; }
-    .entry-body { color: #334155; line-height: 1.6; white-space: pre-wrap; }
-    .entry-feedback { margin-top: 12px; padding: 12px; background: #f8fafc; border-radius: 8px; color: #475569; font-size: 0.92rem; }
-    .empty-state-box { padding: 28px; background: #fff; border-radius: 12px; color: #64748b; border: 1px solid #e5e7eb; }
-    .toolbar { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom: 16px; flex-wrap:wrap; }
-    .filter-select { padding: 10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+    .logbook-entry h3 { font-size: 1rem; color: var(--ink-900); margin-bottom: 4px; }
+    .entry-sub { margin: 0; color: var(--ink-500); font-size: var(--text-xs); }
+    .entry-meta { color: var(--ink-500); margin: 10px 0; font-size: var(--text-sm); line-height: 1.5; }
+    .entry-body { color: var(--ink-700); line-height: 1.6; white-space: pre-wrap; font-size: var(--text-base); }
+    .entry-feedback { margin-top: 12px; padding: 12px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink-600); font-size: var(--text-sm); }
+    .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -29,14 +29,14 @@
     <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
 
     <aside class="sidebar" id="sidebar">
-            <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       <div class="logo">
         <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
         <p class="sidebar-role">Student Workspace</p>
       </div>
       <nav class="nav-menu" aria-label="Student navigation">
         <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-house" aria-hidden="true"></i> My Workspace</a>
-                <a href="my_academic.html" class="nav-item"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
+        <a href="my_academic.html" class="nav-item"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
         <a href="my_logbooks.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
         <a href="add_logbook_page.html" class="nav-item"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
         <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
@@ -53,7 +53,7 @@
       <section class="content-body">
         <div class="toolbar">
           <div>
-            <label for="statusFilter" class="muted" style="font-size:0.9rem; display:block; margin-bottom:4px;">Filter by status</label>
+            <label for="statusFilter" class="filter-label">Filter by status</label>
             <select id="statusFilter" class="filter-select">
               <option value="all">All statuses</option>
               <option value="Pending">Pending</option>
@@ -110,7 +110,7 @@
             <header>
               <div>
                 <h3>${escapeHtml(formatDate(entry.date))}</h3>
-                <p class="muted" style="font-size:0.88rem;">Submitted ${escapeHtml(formatDate(String(entry.created_at || '').slice(0,10)))}</p>
+                <p class="entry-sub">Submitted ${escapeHtml(formatDate(String(entry.created_at || '').slice(0,10)))}</p>
               </div>
               <span class="status-pill ${statusClass(entry.status)}">${escapeHtml(entry.status || 'Pending')}</span>
             </header>

@@ -22,14 +22,14 @@
     <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
 
     <aside class="sidebar" id="sidebar">
-            <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       <div class="logo">
         <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
         <p class="sidebar-role">Student Workspace</p>
       </div>
       <nav class="nav-menu" aria-label="Student navigation">
         <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-house" aria-hidden="true"></i> My Workspace</a>
-                <a href="my_academic.html" class="nav-item"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
+        <a href="my_academic.html" class="nav-item"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
         <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
         <a href="add_logbook_page.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
         <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
@@ -70,7 +70,7 @@
                 <span class="help">You can still submit if location is unavailable.</span>
               </div>
               <div class="form-group full">
-                <label for="activities">Activities performed <span style="color:#dc2626">*</span></label>
+                <label for="activities">Activities performed <span class="required-mark">*</span></label>
                 <textarea id="activities" name="activities" placeholder="Describe the activities you performed..." required maxlength="2000"></textarea>
               </div>
               <div class="form-group">
@@ -97,7 +97,7 @@
       </section>
     </main>
   </div>
-  <noscript><p style="padding:16px">JavaScript is required to submit logbooks.</p></noscript>
+  <noscript><p class="noscript-note">JavaScript is required to submit logbooks.</p></noscript>
   <script type="module">
     import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials, escapeHtml } from './logbook_service.js';
 

@@ -61,6 +61,7 @@ h1,h4{color:var(--ink-900);line-height:1.25;font-weight:700;letter-spacing:-.01e
 .auth-status{margin-bottom:14px;padding:10px 12px;border-radius:8px;font-size:var(--text-sm);line-height:1.5;border:1px solid var(--info-bd);background:var(--info-bg);color:#1e40af}
 .auth-status[data-type="error"]{border-color:var(--danger-bd);background:var(--danger-bg);color:#b91c1c}
 .auth-status[data-type="success"]{border-color:var(--success-bd);background:var(--success-bg);color:#166534}
+.auth-status.intro{margin-bottom:0}
 .noscript-note{position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;margin:0 auto;padding:10px 12px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;font-size:var(--text-sm);text-align:center}
 
 /* Password field */
@@ -132,6 +133,10 @@ h1,h4{color:var(--ink-900);line-height:1.25;font-weight:700;letter-spacing:-.01e
 .btn-secondary:hover{background:var(--surface-alt);border-color:#94a3b8;text-decoration:none}
 .btn-link{color:var(--brand-600);text-decoration:none;font-weight:600;font-size:inherit;background:none;border:0;padding:0;cursor:pointer}
 .btn-link:hover{text-decoration:underline;color:var(--brand-700)}
+.btn-sm{padding:6px 11px !important;min-height:32px !important;font-size:var(--text-xs) !important}
+.btn-full{width:100%;justify-content:center}
+.filter-label{display:block;margin-bottom:5px;font-size:var(--text-xs);font-weight:600;color:var(--ink-500)}
+.required-mark{color:var(--danger)}
 
 /* ---------- Stats cards ---------- */
 .stats-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
@@ -194,6 +199,7 @@ h1,h4{color:var(--ink-900);line-height:1.25;font-weight:700;letter-spacing:-.01e
 
 /* ---------- Progress / attention ---------- */
 .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.dashboard-grid + .section-block{margin-top:18px}
 .attention-list{list-style:none;padding:0;margin:0}
 .attention-item{padding:14px 18px;border-bottom:1px solid #f1f5f9}
 .attention-item:last-child{border-bottom:none}
