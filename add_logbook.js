@@ -1,106 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Submit a new practical training logbook entry.">
-    <title>Add Logbook | Smart Logbook</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <style>
-        /* Page-specific only; base form/panel styles come from style.css */
-        #imagePreview { max-width:100%; max-height:220px; border-radius:8px; display:none; border:1px solid #e5e7eb; margin-top:10px; }
-        .form-panel { max-width: 980px; }
-    </style>
-</head>
-<body>
-  <div class="dashboard-container">
-    <div class="mobile-topbar">
-        <div class="brand"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Smart Logbook</span></div>
-        <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
-    </div>
-    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
-
-    <aside class="sidebar" id="sidebar">
-      <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-      <div class="logo">
-        <h2><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Smart Logbook</h2>
-        <p class="sidebar-role">Student Workspace</p>
-      </div>
-      <nav class="nav-menu" aria-label="Student navigation">
-        <a href="student_dashboard.html" class="nav-item"><i class="fa-solid fa-house" aria-hidden="true"></i> My Workspace</a>
-        <a href="my_academic.html" class="nav-item"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> My Academic</a>
-        <a href="my_logbooks.html" class="nav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i> My Logbooks</a>
-        <a href="add_logbook_page.html" class="nav-item active" aria-current="page"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> Add Logbook</a>
-        <a href="my_status.html" class="nav-item"><i class="fa-solid fa-signal" aria-hidden="true"></i> My Status</a>
-        <a href="my_enrolment.html" class="nav-item"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> My Enrolment</a>
-        <a href="student_report.html" class="nav-item"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> My Report</a>
-      </nav>
-      <div class="sidebar-footer"><a href="#" id="logoutBtn" class="nav-item logout"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout</a></div>
-    </aside>
-
-    <main class="main-content">
-      <header class="top-header">
-        <div>
-          <p class="eyebrow">Student dashboard</p>
-          <h1>Add New Logbook</h1>
-          <p>Record today's practical training activity. Your supervisor will review it.</p>
-        </div>
-        <div class="user-profile">
-          <div class="user-meta">
-            <span class="user-name" data-user-name>Student</span>
-            <span class="user-role" data-user-role>student</span>
-          </div>
-          <div class="avatar" data-user-avatar>ST</div>
-        </div>
-      </header>
-
-      <section class="content-body">
-        <div class="form-panel">
-          <div id="form-status" class="status-message" role="status" aria-live="polite" aria-atomic="true"></div>
-          <form id="logbookForm" novalidate>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="date">Date</label>
-                <input type="date" id="date" name="date" required>
-              </div>
-              <div class="form-group">
-                <label for="location">Location (auto-detected)</label>
-                <input type="text" id="location" name="location" readonly placeholder="Detecting location...">
-                <span class="help">You can still submit if location is unavailable.</span>
-              </div>
-              <div class="form-group full">
-                <label for="activities">Activities performed <span class="required-mark">*</span></label>
-                <textarea id="activities" name="activities" placeholder="Describe the activities you performed..." required maxlength="2000"></textarea>
-              </div>
-              <div class="form-group">
-                <label for="problem">Problem encountered</label>
-                <textarea id="problem" name="problem" placeholder="Any issue or obstacle (optional)..." maxlength="2000"></textarea>
-              </div>
-              <div class="form-group">
-                <label for="solution">Solution / action taken</label>
-                <textarea id="solution" name="solution" placeholder="How you solved it (optional)..." maxlength="2000"></textarea>
-              </div>
-              <div class="form-group full">
-                <label for="photo">Photo evidence (optional)</label>
-                <input type="file" id="photo" name="photo" accept="image/*">
-                <span class="help">JPG, PNG or WEBP. Max 5MB.</span>
-                <div class="preview-container"><img id="imagePreview" src="" alt="Selected photo preview"></div>
-              </div>
-            </div>
-            <div class="button-row">
-              <button type="submit" class="btn-primary" id="submitBtn"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Submit logbook</button>
-              <button type="reset" class="btn-secondary" id="resetBtn">Clear form</button>
-            </div>
-          </form>
-        </div>
-      </section>
-    </main>
-  </div>
-  <noscript><p class="noscript-note">JavaScript is required to submit logbooks.</p></noscript>
-  <script type="module">
-    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials } from './logbook_service.js';
+import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials } from './logbook_service.js';
 
     const statusEl = document.getElementById('form-status');
     const locationInput = document.getElementById('location');
@@ -150,7 +48,7 @@
       throw new Error('Wrong role');
     }
     if (!canStudentViewPortal(currentUser)) {
-      window.location.replace('pending_approval.html');
+      window.location.replace('student.html?view=pending');
       throw new Error('Student account suspended');
     }
 
@@ -247,14 +145,10 @@
         }
         form.reset();
         showStatus('Logbook submitted successfully. Redirecting...', 'success');
-        setTimeout(() => { window.location.href = 'my_logbooks.html'; }, 900);
+        setTimeout(() => { window.location.href = 'student.html?view=logbooks'; }, 900);
       } catch (error) {
         console.error('Logbook submission failed:', error);
         showStatus(error?.message || 'Failed to submit logbook. Please try again.', 'error');
         setSubmitting(false);
       }
     });
-  </script>
-  <script src="./mobile_nav.js"></script>
-</body>
-</html>

@@ -26,7 +26,7 @@ function render(user) {
 
   if (hasStudentAccess(user)) {
     setStatus('Your account is verified and active. Redirecting to your dashboard…', 'success');
-    window.location.replace('student_dashboard.html');
+    window.location.replace('student.html?view=dashboard');
     return;
   }
   document.documentElement.classList.remove('page-resolving');
@@ -57,7 +57,7 @@ function render(user) {
     message += `<br><strong>Reason / comment:</strong> ${escapeHtml(reason)}`;
   }
   if (account !== 'suspended') {
-    message += '<br><br><a href="student_dashboard.html" class="btn-link" style="font-weight:700;">Go to my dashboard</a>';
+    message += '<br><br><a href="student.html?view=dashboard" class="btn-link" style="font-weight:700;">Go to my dashboard</a>';
   }
 
   if (titleEl) titleEl.textContent = title;
@@ -81,7 +81,7 @@ async function check() {
     return;
   }
   if (hasStudentAccess(user)) {
-    window.location.replace('student_dashboard.html');
+    window.location.replace('student.html?view=dashboard');
     return;
   }
   // Pending/rejected but non-suspended students can view dashboard; only suspended must stay here.

@@ -35,7 +35,7 @@ async function init() {
   }
 
   const home = getLandingPage(user);
-  document.getElementById('back-btn')?.addEventListener('click', () => { window.location.href = 'supervisor_dashboard.html'; });
+  document.getElementById('back-btn')?.addEventListener('click', () => { window.location.href = 'supervisor.html?view=dashboard'; });
 
   if (!id) {
     showPageMessage('Missing logbook ID. Please open a logbook from the dashboard.');

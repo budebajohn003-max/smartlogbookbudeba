@@ -6,7 +6,7 @@ if (!user) {
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
 } else if (!canStudentViewPortal(user)) {
-  window.location.replace('pending_approval.html');
+  window.location.replace('student.html?view=pending');
 } else {
   init();
 }

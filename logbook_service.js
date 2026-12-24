@@ -7,9 +7,9 @@ export function normalizeRole(role) {
 
 export function getHomePageForRole(role) {
   const normalized = normalizeRole(role);
-  if (normalized === 'admin') return 'admin_dashboard.html';
-  if (normalized === 'supervisor') return 'supervisor_dashboard.html';
-  return 'student_dashboard.html';
+  if (normalized === 'admin') return 'admin.html';
+  if (normalized === 'supervisor') return 'supervisor.html?view=dashboard';
+  return 'student.html?view=dashboard';
 }
 
 export function normalizeVerificationStatus(status) {
@@ -47,13 +47,13 @@ export function canStudentViewPortal(user) {
 export function getLandingPage(user) {
   if (!user) return 'index.html';
   const role = normalizeRole(user.role);
-  if (role === 'admin') return 'admin_dashboard.html';
-  if (role === 'supervisor') return 'supervisor_dashboard.html';
+  if (role === 'admin') return 'admin.html';
+  if (role === 'supervisor') return 'supervisor.html?view=dashboard';
   // Role checked before student verification logic.
   // Pending (non-suspended) students can view their dashboard; suspended students see access status page.
   const account = normalizeAccountStatus(user.status);
-  if (account === 'Suspended') return 'pending_approval.html';
-  return 'student_dashboard.html';
+  if (account === 'Suspended') return 'student.html?view=pending';
+  return 'student.html?view=dashboard';
 }
 
 // Resolves the final destination (including student enrolment state) before
@@ -61,27 +61,27 @@ export function getLandingPage(user) {
 export async function resolveLandingPage(user) {
   if (!user) return 'index.html';
   const role = normalizeRole(user.role);
-  if (role === 'admin') return 'admin_dashboard.html';
-  if (role === 'supervisor') return 'supervisor_dashboard.html';
-  if (role !== 'student') return 'student_dashboard.html';
-  if (!canStudentViewPortal(user)) return 'pending_approval.html';
-  if (!hasStudentAccess(user)) return 'student_dashboard.html';
+  if (role === 'admin') return 'admin.html';
+  if (role === 'supervisor') return 'supervisor.html?view=dashboard';
+  if (role !== 'student') return 'student.html?view=dashboard';
+  if (!canStudentViewPortal(user)) return 'student.html?view=pending';
+  if (!hasStudentAccess(user)) return 'student.html?view=dashboard';
 
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token || '';
   const cached = readCache(user.id, token);
   if (cached?.landingPage) return cached.landingPage;
 
-  let target = 'student_dashboard.html';
+  let target = 'student.html?view=dashboard';
   try {
     const academic = await getMyStudentEnrolments(user.id);
     const approved = academic.some((item) => item.isCurrent && item.status === 'Approved');
-    target = !academic.length || !approved ? 'my_academic.html' : 'student_dashboard.html';
+    target = !academic.length || !approved ? 'student.html?view=academic' : 'student.html?view=dashboard';
   } catch (error) {
     console.info('Academic enrolment module not available while resolving landing page.', error);
     try {
       const enrolments = await getMyEnrolments(user.id);
-      if (!enrolments.some((item) => item.status === 'Approved')) target = 'my_enrolment.html';
+      if (!enrolments.some((item) => item.status === 'Approved')) target = 'student.html?view=enrolment';
     } catch (fallbackError) {
       console.error('Unable to check enrolment while resolving landing page:', fallbackError);
     }

@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <script>document.documentElement.classList.add('page-resolving');setTimeout(function(){document.documentElement.classList.remove('page-resolving');},5000);</script>
+    <style>html.page-resolving #admin-root{visibility:hidden}</style>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <meta charset="UTF-8">
@@ -14,7 +16,8 @@
     <link rel="stylesheet" href="ui-system.css">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
-    <div class="flex min-h-screen">
+    <div id="admin-root">
+<div class="flex min-h-screen">
   <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
 
         <aside id="sidebar" class="w-72 bg-slate-950 text-slate-300 flex flex-col justify-between hidden md:flex shrink-0 border-r border-slate-800">
@@ -548,7 +551,12 @@
         </div>
       </div>
     </div>
-    <script type="module" src="./admin.js"></script>
-  <script src="./mobile_nav.js"></script>
+    </div>
+    <script type="module">
+      import { initMobileNav } from './mobile_nav.js';
+      initMobileNav();
+      await import('./admin.js');
+      document.documentElement.classList.remove('page-resolving');
+    </script>
 </body>
 </html>

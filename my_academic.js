@@ -19,7 +19,7 @@ if (!user) {
 } else if (user.role !== 'student') {
   window.location.replace(getLandingPage(user));
 } else if (!canStudentViewPortal(user)) {
-  window.location.replace('pending_approval.html');
+  window.location.replace('student.html?view=pending');
 } else {
   document.documentElement.classList.remove('page-resolving');
   init(user);
@@ -63,7 +63,7 @@ async function init(currentUser) {
   } catch (error) {
     // The academic module has not been deployed in Supabase yet.
     console.info('Academic module unavailable; using the existing course-request page.', error);
-    window.location.replace('my_enrolment.html');
+    window.location.replace('student.html?view=enrolment');
     return;
   }
 

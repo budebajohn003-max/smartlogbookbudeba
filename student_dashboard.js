@@ -14,7 +14,7 @@ if (!currentUser) {
   window.location.replace('index.html');
 } else {
   const target = await resolveLandingPage(currentUser);
-  if (target !== 'student_dashboard.html') {
+  if (target !== 'student.html?view=dashboard') {
     window.location.replace(target);
   } else {
     document.documentElement.classList.remove('page-resolving');
@@ -128,10 +128,10 @@ async function renderStudentDashboard(user) {
     if (recentTarget) {
       const recent = myLogbooks.slice(0, 5);
       recentTarget.innerHTML = recent.length ? `
-        <div class="panel"><div class="panel-header"><div><h3>My recent logbooks</h3><p class="panel-sub">Your latest submissions and their review status.</p></div><a class="panel-link" href="my_logbooks.html">View all</a></div>
+        <div class="panel"><div class="panel-header"><div><h3>My recent logbooks</h3><p class="panel-sub">Your latest submissions and their review status.</p></div><a class="panel-link" href="student.html?view=logbooks">View all</a></div>
           <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Activities</th><th>Status</th><th>Feedback</th></tr></thead><tbody>
             ${recent.map((entry) => `<tr><td>${escapeHtml(formatDate(entry.date))}</td><td>${escapeHtml((entry.activities || '—').slice(0, 70))}${(entry.activities || '').length > 70 ? '…' : ''}</td><td>${statusPill(entry.status)}</td><td class="muted">${escapeHtml(entry.reviewer_comment || 'No feedback yet')}</td></tr>`).join('')}
-          </tbody></table></div></div>` : `<div class="panel"><div class="empty-state">No logbooks yet. <a class="btn-link" href="add_logbook_page.html">Create your first logbook</a>.</div></div>`;
+          </tbody></table></div></div>` : `<div class="panel"><div class="empty-state">No logbooks yet. <a class="btn-link" href="student.html?view=add_logbook">Create your first logbook</a>.</div></div>`;
     }
 
     setText('stat-total', String(total));

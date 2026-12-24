@@ -2,6 +2,15 @@ import { loginUser, registerUser, resendSignupConfirmation, getCurrentUser, logo
 
 const page = window.location.pathname.split('/').pop() || 'index.html';
 
+function applyAuthMode() {
+  const mode = window.location.hash === '#register' ? 'register' : 'login';
+  document.body.dataset.authMode = mode;
+  document.title = mode === 'register' ? 'Create account | Smart Logbook System' : 'Sign in | Smart Logbook System';
+  setStatus('');
+}
+applyAuthMode();
+window.addEventListener('hashchange', applyAuthMode);
+
 function setStatus(message, type = 'info') {
   const el = document.getElementById('auth-status');
   if (!el) {
@@ -47,7 +56,7 @@ document.querySelectorAll('[data-password-toggle]').forEach((button) => {
 });
 
 // Live confirmation feedback while registering.
-const passwordInput = document.getElementById('password');
+const passwordInput = document.getElementById('register-password');
 const confirmInput = document.getElementById('confirm');
 const passwordMatch = document.getElementById('password-match');
 
@@ -74,9 +83,10 @@ confirmInput?.addEventListener('input', updatePasswordMatch);
 updatePasswordMatch();
 
 const currentUser = await getCurrentUser();
-if ((page === 'index.html' || page === '' || page === 'register.html') && currentUser) {
+if ((page === 'index.html' || page === '') && currentUser) {
   window.location.replace(await resolveLandingPage(currentUser));
 } else {
+  applyAuthMode();
   document.documentElement.classList.remove('auth-checking');
 }
 
@@ -131,7 +141,7 @@ if (registerForm) {
     const fullname = registerForm.querySelector('input[name="fullname"]').value.trim();
     const regno = registerForm.querySelector('input[name="regno"]').value.trim();
     const email = registerForm.querySelector('input[name="email"]').value.trim();
-    const password = document.getElementById('password').value;
+    const password = registerForm.querySelector('input[name="password"]').value;
     const confirm = document.getElementById('confirm').value;
     if (password.length < 6) {
       setStatus('Password must be at least 6 characters.', 'error');

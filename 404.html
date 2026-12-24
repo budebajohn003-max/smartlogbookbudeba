@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirecting… | Smart Logbook</title>
+</head>
+<body>
+  <p>Opening the updated page…</p>
+  <script>
+    (function () {
+      const legacy = {
+        'register.html': 'index.html#register',
+        'student_dashboard.html': 'student.html?view=dashboard',
+        'my_academic.html': 'student.html?view=academic',
+        'my_enrolment.html': 'student.html?view=enrolment',
+        'add_logbook_page.html': 'student.html?view=add_logbook',
+        'my_logbooks.html': 'student.html?view=logbooks',
+        'my_status.html': 'student.html?view=status',
+        'student_report.html': 'student.html?view=report',
+        'pending_approval.html': 'student.html?view=pending',
+        'supervisor_dashboard.html': 'supervisor.html?view=dashboard',
+        'supervisor_logbooks.html': 'supervisor.html?view=logbooks',
+        'review.html': 'supervisor.html?view=review',
+        'supervisor_reports.html': 'supervisor.html?view=reports',
+        'admin_dashboard.html': 'admin.html',
+        'user_management_page.html': 'admin.html',
+        'reports.html': 'index.html',
+      };
+      const name = decodeURIComponent((location.pathname.split('/').pop() || '').replace(/%20/g, ' ')).trim();
+      const key = legacy[name] ? name : name.replace(/\s+/g, '_');
+      const target = legacy[key] || 'index.html';
+      const [base, hash = ''] = target.split('#');
+      const params = new URLSearchParams(location.search);
+      const extra = new URLSearchParams();
+      params.forEach((value, name) => { if (name !== 'view') extra.set(name, value); });
+      const query = extra.toString();
+      const url = base + (query ? (base.includes('?') ? '&' : '?') + query : '') + (hash ? '#' + hash : '');
+      location.replace(url);
+    })();
+  </script>
+</body>
+</html>

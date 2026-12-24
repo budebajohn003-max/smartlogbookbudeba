@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" data-role="supervisor">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Supervisor workspace for reviewing student logbooks and evaluations.">
+    <title>Supervisor Workspace | Smart Logbook</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="ui-system.css">
+    <link rel="stylesheet" href="page_styles.css">
+    <script>document.documentElement.classList.add('page-resolving');setTimeout(function(){document.documentElement.classList.remove('page-resolving');},5000);</script>
+    <style>html.page-resolving #app-root{visibility:hidden}</style>
+</head>
+<body>
+    <div id="app-root"></div>
+    <template id="tpl-dashboard">
+<div class="flex min-h-screen">
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
+
+        <aside id="sidebar" class="w-72 bg-slate-900 text-slate-300 flex-col justify-between hidden md:flex shrink-0">
+      <div class="md:hidden flex justify-end p-3 pb-0"><button id="sidebarClose" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
+            <div>
+                <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
+                    <span class="text-lg font-bold text-white tracking-wide">
+                        <i class="fa-solid fa-clipboard-check text-amber-400 mr-2" aria-hidden="true"></i>Supervisor Portal
+                    </span>
+                </div>
+                <div class="px-6 pt-5 pb-2">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Review &amp; evaluation</p>
+                </div>
+                <nav class="px-4 space-y-2" aria-label="Supervisor navigation">
+                    <a href="supervisor.html?view=dashboard" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30 font-medium">
+                        <i class="fa-solid fa-inbox w-5 text-center" aria-hidden="true"></i><span>Review Queue</span>
+                    </a>
+                    <a href="supervisor.html?view=logbooks&filter=pending" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors">
+                        <i class="fa-solid fa-clock-rotate-left w-5 text-center text-amber-400" aria-hidden="true"></i>
+                        <span class="flex-1">Pending Reviews</span>
+                        <span id="pending-count-badge" class="bg-amber-500/20 text-amber-300 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </a>
+                    <a href="supervisor.html?view=logbooks&filter=reviewed" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors">
+                        <i class="fa-solid fa-circle-check w-5 text-center" aria-hidden="true"></i><span>My Reviews</span>
+                    </a>
+                    <a href="supervisor.html?view=logbooks&filter=all" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors">
+                        <i class="fa-solid fa-book w-5 text-center" aria-hidden="true"></i><span>All Student Logbooks</span>
+                    </a>
+                    <a href="supervisor.html?view=reports" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors">
+                        <i class="fa-solid fa-chart-column w-5 text-center" aria-hidden="true"></i><span>Evaluation Reports</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="p-4 border-t border-slate-800">
+                <a id="logoutBtn" href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg text-rose-400 hover:bg-rose-950/30 hover:text-rose-300 transition-colors font-medium">
+                    <i class="fa-solid fa-right-from-bracket w-5 text-center" aria-hidden="true"></i><span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+      <!-- Mobile top bar -->
+      <div class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-clipboard-check text-amber-400" aria-hidden="true"></i><span class="font-semibold truncate">Supervisor Portal</span></div>
+        <button id="menuToggle" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-white hover:bg-slate-800 shrink-0" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+            <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 shadow-sm sticky top-0 z-20">
+                <div class="flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-600">Supervisor dashboard</p>
+                        <h1 class="text-xl font-bold text-slate-900 mt-0.5 leading-tight">Review Queue</h1>
+                        <p class="text-sm text-slate-500 mt-0.5">Evaluate submissions, clear pending reviews, and give actionable feedback.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-sm font-medium text-slate-800 leading-tight" data-user-name>Supervisor</p>
+                            <p class="text-[11px] text-slate-500 capitalize" data-user-role>supervisor</p>
+                        </div>
+                        <div class="h-9 w-9 rounded-lg bg-amber-500 flex items-center justify-center text-white font-semibold text-xs shadow-sm" data-user-avatar>SU</div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                <section class="bg-gradient-to-r from-amber-50 to-white border border-amber-100 rounded-xl p-5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-900">Today's review focus</h2>
+                        <p id="supervisor-focus-text" class="text-sm text-slate-600 mt-1">Loading your review workload…</p>
+                    </div>
+                    <a href="supervisor.html?view=logbooks&filter=pending" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors">
+                        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Open pending queue
+                    </a>
+                </section>
+
+                <div id="supervisor-stats" data-supervisor-stats class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-live="polite">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-slate-500">Loading review stats…</div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-semibold text-slate-900">Pending submissions queue</h2>
+                                <p class="text-sm text-slate-500">Oldest submissions are shown first so nothing gets stuck.</p>
+                            </div>
+                            <a href="supervisor.html?view=logbooks&filter=pending" class="text-sm font-medium text-amber-700 hover:text-amber-900">View all</a>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="px-6 py-3">Student</th>
+                                        <th class="px-6 py-3">Submitted</th>
+                                        <th class="px-6 py-3">Activities</th>
+                                        <th class="px-6 py-3">Waiting</th>
+                                        <th class="px-6 py-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pending-table-body" data-pending-body class="divide-y divide-slate-100 text-sm text-slate-700">
+                                    <tr><td class="px-6 py-6 text-slate-500" colspan="5">Loading pending logbooks…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                        <div class="mb-4">
+                            <h2 class="text-lg font-semibold text-slate-900">Students awaiting feedback</h2>
+                            <p class="text-sm text-slate-500">Students with the most pending entries.</p>
+                        </div>
+                        <div id="supervisor-student-load" aria-live="polite" class="space-y-3">
+                            <p class="text-sm text-slate-500">Loading student queue…</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-900">Recently reviewed by you</h2>
+                            <p class="text-sm text-slate-500">Your latest review decisions and feedback.</p>
+                        </div>
+                        <a href="supervisor.html?view=logbooks&filter=reviewed" class="text-sm font-medium text-amber-700 hover:text-amber-900">View all</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                    <th class="px-6 py-3">Student</th>
+                                    <th class="px-6 py-3">Logbook date</th>
+                                    <th class="px-6 py-3">Decision</th>
+                                    <th class="px-6 py-3">Your feedback</th>
+                                    <th class="px-6 py-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supervisor-reviewed-body" class="divide-y divide-slate-100 text-sm text-slate-700">
+                                <tr><td class="px-6 py-6 text-slate-500" colspan="5">Loading your recent reviews…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <noscript><p style="padding:16px">JavaScript is required to load this dashboard.</p></noscript>
+    </template>
+    <template id="tpl-logbooks">
+<div class="flex min-h-screen">
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
+
+    <aside id="sidebar" class="w-72 bg-slate-900 text-slate-300 hidden md:flex flex-col justify-between shrink-0">
+      <div class="md:hidden flex justify-end p-3 pb-0"><button id="sidebarClose" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
+      <div>
+        <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
+          <span class="text-lg font-bold text-white tracking-wide"><i class="fa-solid fa-clipboard-check text-amber-400 mr-2"></i>Supervisor Portal</span>
+        </div>
+        <div class="px-6 pt-5 pb-2">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Review &amp; evaluation</p>
+        </div>
+        <nav class="px-4 space-y-2" aria-label="Supervisor navigation">
+          <a href="supervisor.html?view=dashboard" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-inbox w-5 text-center"></i><span>Review Queue</span></a>
+          <a href="supervisor.html?view=logbooks&filter=pending" id="pending-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-clock-rotate-left w-5 text-center text-amber-400"></i><span>Pending Reviews</span></a>
+          <a href="supervisor.html?view=logbooks&filter=reviewed" id="reviewed-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-circle-check w-5 text-center"></i><span>My Reviews</span></a>
+          <a href="supervisor.html?view=logbooks&filter=all" id="all-link" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-book w-5 text-center"></i><span>All Student Logbooks</span></a>
+          <a href="supervisor.html?view=reports" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-chart-column w-5 text-center"></i><span>Evaluation Reports</span></a>
+        </nav>
+      </div>
+      <div class="p-4 border-t border-slate-800">
+        <a id="logoutBtn" href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg text-rose-400 hover:bg-rose-950/30 hover:text-rose-300 transition-colors font-medium"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0">
+      <!-- Mobile top bar -->
+      <div class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-clipboard-check text-amber-400" aria-hidden="true"></i><span class="font-semibold truncate">Supervisor Portal</span></div>
+        <button id="menuToggle" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-white hover:bg-slate-800 shrink-0" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+      <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 shadow-sm sticky top-0 z-20">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-600">Supervisor workspace</p>
+            <h1 id="title" class="text-xl font-bold text-slate-900 mt-0.5 leading-tight">Logbooks</h1>
+            <p id="subtitle" class="text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-4">
+            <p id="result-count" class="text-xs text-slate-500 font-medium"></p>
+            <a href="supervisor.html?view=dashboard" class="text-sm font-medium text-amber-700 hover:text-amber-900">Back to dashboard</a>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-4 sm:p-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-6 py-4 font-medium">Student</th>
+                  <th class="px-6 py-4 font-medium">Date</th>
+                  <th class="px-6 py-4 font-medium">Activities</th>
+                  <th class="px-6 py-4 font-medium">Status</th>
+                  <th class="px-6 py-4 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="logbook-list" class="divide-y divide-slate-100 text-sm">
+                <tr><td class="px-6 py-6 text-slate-500" colspan="5">Loading logbooks…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+    </template>
+    <template id="tpl-review">
+<main class="max-w-4xl w-full mx-auto p-4 md:p-8 flex-grow">
+        <header class="border-b border-gray-200 pb-4 mb-6">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">Supervisor workspace</p><h1 class="text-2xl font-bold text-slate-900 mt-1">Review Student Logbook</h1>
+            <p class="text-sm text-gray-500 mt-1">Evaluate this student's submission and record your approval decision with feedback.</p>
+            <p id="entry-status-note" class="text-xs text-gray-500 mt-2"></p>
+        </header>
+
+        <div id="page-status" class="hidden" role="status" aria-live="polite"></div>
+
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-6 bg-gray-50 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-700">Logbook details</h2>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Student</label>
+                        <p id="entry-student" class="text-sm font-medium text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-100">Loading...</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Date</label>
+                        <p id="entry-date" class="text-sm font-medium text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-100">Loading...</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Location</label>
+                        <p id="entry-location" class="text-sm font-medium text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-100">Loading...</p>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100" />
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Activities performed</label>
+                    <div id="entry-activities" class="text-sm text-gray-700 bg-gray-50 p-4 rounded-lg border border-gray-100 leading-relaxed whitespace-pre-wrap">Loading...</div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-red-500 mb-1">Problem encountered</label>
+                        <div id="entry-problem" class="text-sm text-gray-700 bg-red-50/50 p-4 rounded-lg border border-red-100 min-h-[100px] whitespace-pre-wrap">—</div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-green-600 mb-1">Solution / action taken</label>
+                        <div id="entry-solution" class="text-sm text-gray-700 bg-green-50/50 p-4 rounded-lg border border-green-100 min-h-[100px] whitespace-pre-wrap">—</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Photo evidence</label>
+                    <div id="entry-photo" class="border-2 border-dashed border-gray-200 rounded-xl p-4 flex justify-center items-center bg-gray-50 max-w-md min-h-[120px]">
+                        <span class="text-sm text-gray-400">Loading photo...</span>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100" />
+
+                <div>
+                    <label for="reviewer-comment" class="block text-sm font-semibold text-gray-700 mb-2">Reviewer feedback / comment</label>
+                    <textarea id="reviewer-comment" rows="4" maxlength="1000" class="w-full text-sm text-gray-800 placeholder-gray-400 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500" placeholder="Add feedback for the student. Required when rejecting."></textarea>
+                    <p class="mt-1 text-xs text-gray-500">This comment is visible to the student.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 shadow-sm sticky bottom-0 left-0 right-0 w-full z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 md:px-8 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <button id="back-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400">BACK</button>
+            <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-3">
+                <button id="reject-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-60">REJECT</button>
+                <button id="approve-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:opacity-60">APPROVE</button>
+            </div>
+        </div>
+    </footer>
+
+    <noscript><p class="p-4 text-sm text-amber-800 bg-amber-50">JavaScript is required to review logbooks.</p></noscript>
+    </template>
+    <template id="tpl-reports">
+<div class="flex min-h-screen">
+  <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/45 z-40 md:hidden"></div>
+
+    <aside id="sidebar" class="w-72 bg-slate-900 text-slate-300 flex-col justify-between hidden md:flex shrink-0">
+      <div class="md:hidden flex justify-end p-3 pb-0"><button id="sidebarClose" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
+      <div>
+        <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800">
+          <span class="text-lg font-bold text-white tracking-wide"><i class="fa-solid fa-clipboard-check text-amber-400 mr-2"></i>Supervisor Portal</span>
+        </div>
+        <div class="px-6 pt-5 pb-2">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Review &amp; evaluation</p>
+        </div>
+        <nav class="px-4 space-y-2" aria-label="Supervisor navigation">
+          <a href="supervisor.html?view=dashboard" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-inbox w-5 text-center"></i><span>Review Queue</span></a>
+          <a href="supervisor.html?view=logbooks&filter=pending" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-clock-rotate-left w-5 text-center"></i><span>Pending Reviews</span></a>
+          <a href="supervisor.html?view=logbooks&filter=reviewed" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-circle-check w-5 text-center"></i><span>My Reviews</span></a>
+          <a href="supervisor.html?view=logbooks&filter=all" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors"><i class="fa-solid fa-book w-5 text-center"></i><span>All Student Logbooks</span></a>
+          <a href="supervisor.html?view=reports" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30 font-medium"><i class="fa-solid fa-chart-column w-5 text-center"></i><span>Evaluation Reports</span></a>
+        </nav>
+      </div>
+      <div class="p-4 border-t border-slate-800">
+        <a id="logoutBtn" href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg text-rose-400 hover:bg-rose-950/30 hover:text-rose-300 transition-colors font-medium"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Mobile top bar -->
+      <div class="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-clipboard-check text-amber-400" aria-hidden="true"></i><span class="font-semibold truncate">Supervisor Portal</span></div>
+        <button id="menuToggle" type="button" class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-white hover:bg-slate-800 shrink-0" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+      <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 shadow-sm sticky top-0 z-20">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-600">Supervisor dashboard</p>
+            <h1 class="text-xl font-bold text-slate-900 mt-0.5 leading-tight">Evaluation Reports</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Measure review workload and decisions for student submissions.</p>
+          </div>
+          <div class="text-right hidden sm:block">
+            <p class="text-sm font-medium text-slate-800 leading-tight" data-user-name>Supervisor</p>
+            <p class="text-[11px] text-slate-500">Evaluation summary</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-end gap-4 flex-wrap">
+            <div class="flex-1 min-w-[180px]">
+              <label for="fromDate" class="block text-sm font-medium text-slate-700 mb-1">From date</label>
+              <input type="date" id="fromDate" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div class="flex-1 min-w-[180px]">
+              <label for="toDate" class="block text-sm font-medium text-slate-700 mb-1">To date</label>
+              <input type="date" id="toDate" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div>
+              <button id="generateBtn" class="px-5 py-2.5 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors">Generate report</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 mt-3">This report focuses on review outcomes (pending/approved/rejected) for student submissions in the selected period.</p>
+        </section>
+
+        <div id="report-kpis" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-live="polite">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm text-slate-500">Loading report…</div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-1">Review outcome breakdown</h2>
+            <p class="text-sm text-slate-500 mb-5">How submissions in this period were decided.</p>
+            <div id="status-breakdown" class="space-y-4"></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-1">Submissions by month</h2>
+            <p class="text-sm text-slate-500 mb-5">Volume of student logbooks submitted over time.</p>
+            <div id="monthly-breakdown" class="space-y-4"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 class="text-lg font-semibold text-slate-900 mb-1">Evaluation summary</h2>
+          <p id="report-summary" class="text-sm text-slate-600 leading-7 mt-2">Loading…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+    </template>
+    <script type="module" src="./app_router.js"></script>
+</body>
+</html>
