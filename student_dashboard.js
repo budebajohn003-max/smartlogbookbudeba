@@ -2,11 +2,8 @@ import {
   getCurrentUser,
   logoutUser,
   getMyLogbooks,
-  getMyEnrolments,
-  getMyStudentEnrolments,
-  getLandingPage,
   hasStudentAccess,
-  canStudentViewPortal,
+  resolveLandingPage,
   escapeHtml,
   formatDate,
   getInitials,
@@ -15,55 +12,17 @@ import {
 const currentUser = await getCurrentUser();
 if (!currentUser) {
   window.location.replace('index.html');
-} else if (currentUser.role !== 'student') {
-  window.location.replace(getLandingPage(currentUser));
-} else if (!canStudentViewPortal(currentUser)) {
-  window.location.replace('pending_approval.html');
 } else {
-  bindLogout();
-  renderUserIdentity(currentUser);
-  renderAccessNotice(currentUser);
-  checkEnrolmentAndRender(currentUser);
-}
-
-async function checkEnrolmentAndRender(user) {
-  // Pending/rejected (non-suspended) students may view their dashboard.
-  // Do not force enrolment redirects on them; show status/notice instead.
-  if (!hasStudentAccess(user)) {
-    renderStudentDashboard(user);
-    return;
+  const target = await resolveLandingPage(currentUser);
+  if (target !== 'student_dashboard.html') {
+    window.location.replace(target);
+  } else {
+    document.documentElement.classList.remove('page-resolving');
+    bindLogout();
+    renderUserIdentity(currentUser);
+    renderAccessNotice(currentUser);
+    renderStudentDashboard(currentUser);
   }
-
-  // Prefer the new academic enrolment when the module is deployed.
-  let academicChecked = false;
-  try {
-    const academic = await getMyStudentEnrolments(user.id);
-    academicChecked = true;
-    if (academic.length) {
-      if (!academic.some((item) => item.isCurrent && item.status === 'Approved')) {
-        window.location.replace('my_academic.html');
-        return;
-      }
-      renderStudentDashboard(user);
-      return;
-    }
-    // Module is live, but the admin has not created an enrolment yet.
-    window.location.replace('my_academic.html');
-    return;
-  } catch (error) {
-    console.info('Academic enrolment module not available yet; checking course requests.', error);
-  }
-  // Backwards compatibility with the course-request enrolment flow.
-  if (!academicChecked) try {
-    const enrolments = await getMyEnrolments(user.id);
-    if (!enrolments.some((item) => item.status === 'Approved')) {
-      window.location.replace('my_enrolment.html');
-      return;
-    }
-  } catch (error) {
-    console.error('Unable to check enrolment:', error);
-  }
-  renderStudentDashboard(user);
 }
 
 function bindLogout() {

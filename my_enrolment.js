@@ -19,6 +19,7 @@ if (!user) {
 } else if (!canStudentViewPortal(user)) {
   window.location.replace('pending_approval.html');
 } else {
+  document.documentElement.classList.remove('page-resolving');
   init(user);
 }
 

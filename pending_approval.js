@@ -29,6 +29,7 @@ function render(user) {
     window.location.replace('student_dashboard.html');
     return;
   }
+  document.documentElement.classList.remove('page-resolving');
 
   let title = 'Pending verification';
   let icon = 'fa-hourglass-half';

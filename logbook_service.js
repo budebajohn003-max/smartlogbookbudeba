@@ -56,6 +56,34 @@ export function getLandingPage(user) {
   return 'student_dashboard.html';
 }
 
+// Resolves the final destination (including student enrolment state) before
+// navigating, so login does not bounce through an intermediate dashboard.
+export async function resolveLandingPage(user) {
+  if (!user) return 'index.html';
+  const role = normalizeRole(user.role);
+  if (role === 'admin') return 'admin_dashboard.html';
+  if (role === 'supervisor') return 'supervisor_dashboard.html';
+  if (role !== 'student') return 'student_dashboard.html';
+  if (!canStudentViewPortal(user)) return 'pending_approval.html';
+  if (!hasStudentAccess(user)) return 'student_dashboard.html';
+
+  try {
+    const academic = await getMyStudentEnrolments(user.id);
+    const approved = academic.some((item) => item.isCurrent && item.status === 'Approved');
+    if (!academic.length || !approved) return 'my_academic.html';
+    return 'student_dashboard.html';
+  } catch (error) {
+    console.info('Academic enrolment module not available while resolving landing page.', error);
+    try {
+      const enrolments = await getMyEnrolments(user.id);
+      if (!enrolments.some((item) => item.status === 'Approved')) return 'my_enrolment.html';
+    } catch (fallbackError) {
+      console.error('Unable to check enrolment while resolving landing page:', fallbackError);
+    }
+    return 'student_dashboard.html';
+  }
+}
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',

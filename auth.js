@@ -1,4 +1,4 @@
-import { loginUser, registerUser, resendSignupConfirmation, getCurrentUser, logoutUser, getLandingPage } from './logbook_service.js';
+import { loginUser, registerUser, resendSignupConfirmation, getCurrentUser, logoutUser, resolveLandingPage } from './logbook_service.js';
 
 const page = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -75,7 +75,9 @@ updatePasswordMatch();
 
 const currentUser = await getCurrentUser();
 if ((page === 'index.html' || page === '' || page === 'register.html') && currentUser) {
-  window.location.replace(getLandingPage(currentUser));
+  window.location.replace(await resolveLandingPage(currentUser));
+} else {
+  document.documentElement.classList.remove('auth-checking');
 }
 
 const loginForm = document.getElementById('loginForm');
@@ -83,6 +85,7 @@ if (loginForm) {
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     setStatus('');
+    let redirecting = false;
     setBusy(loginForm, true, 'Signing in...');
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -104,12 +107,14 @@ if (loginForm) {
         }
         return;
       }
-      window.location.href = getLandingPage(data);
+      const target = await resolveLandingPage(data);
+      redirecting = true;
+      window.location.replace(target);
     } catch (error) {
       console.error('Login failed:', error);
       setStatus('Unable to sign in. Please check your connection and try again.', 'error');
     } finally {
-      setBusy(loginForm, false, 'Signing in...');
+      if (!redirecting) setBusy(loginForm, false, 'Signing in...');
     }
   });
 }

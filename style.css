@@ -75,6 +75,7 @@ h1,h4{color:var(--ink-900);line-height:1.25;font-weight:700;letter-spacing:-.01e
 .password-hint.mismatch{color:var(--danger);font-weight:600}
 
 /* ---------- App shell (student/custom pages) ---------- */
+html.page-resolving .dashboard-container{visibility:hidden}
 .dashboard-container{display:flex;min-height:100vh;width:100%;background:var(--bg)}
 .sidebar{width:248px;background:linear-gradient(180deg,#0f1a2e 0%,#162033 100%);color:#e2e8f0;display:flex;flex-direction:column;justify-content:space-between;
   padding:18px 14px;flex-shrink:0;border-right:1px solid rgba(255,255,255,.06);position:relative}
