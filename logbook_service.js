@@ -67,21 +67,27 @@ export async function resolveLandingPage(user) {
   if (!canStudentViewPortal(user)) return 'pending_approval.html';
   if (!hasStudentAccess(user)) return 'student_dashboard.html';
 
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token || '';
+  const cached = readCache(user.id, token);
+  if (cached?.landingPage) return cached.landingPage;
+
+  let target = 'student_dashboard.html';
   try {
     const academic = await getMyStudentEnrolments(user.id);
     const approved = academic.some((item) => item.isCurrent && item.status === 'Approved');
-    if (!academic.length || !approved) return 'my_academic.html';
-    return 'student_dashboard.html';
+    target = !academic.length || !approved ? 'my_academic.html' : 'student_dashboard.html';
   } catch (error) {
     console.info('Academic enrolment module not available while resolving landing page.', error);
     try {
       const enrolments = await getMyEnrolments(user.id);
-      if (!enrolments.some((item) => item.status === 'Approved')) return 'my_enrolment.html';
+      if (!enrolments.some((item) => item.status === 'Approved')) target = 'my_enrolment.html';
     } catch (fallbackError) {
       console.error('Unable to check enrolment while resolving landing page:', fallbackError);
     }
-    return 'student_dashboard.html';
   }
+  writeCache(user.id, token, { landingPage: target });
+  return target;
 }
 
 export function escapeHtml(value) {
@@ -172,21 +178,52 @@ export async function ensureSeedData() {
   return { data: null, error: null };
 }
 
-export async function getCurrentUser() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return null;
+// Short-lived session-scoped caches avoid repeating auth + profile round-trips
+// on every page navigation. Server-side RLS and protected RPCs remain authoritative.
+const CACHE_KEY = 'smartlogbook:session-cache';
+const CACHE_TTL_MS = 20000;
+let memoryCache = null;
+
+function readCache(userId, token) {
+  if (memoryCache && memoryCache.userId === userId && memoryCache.token === token && memoryCache.expiresAt > Date.now()) {
+    return memoryCache;
+  }
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.userId === userId && parsed?.token === token && parsed.expiresAt > Date.now()) {
+      memoryCache = parsed;
+      return parsed;
+    }
+  } catch (_) { /* sessionStorage unavailable or invalid */ }
+  return null;
+}
+
+function writeCache(userId, token, payload) {
+  const entry = { ...(readCache(userId, token) || {}), userId, token, expiresAt: Date.now() + CACHE_TTL_MS, ...payload };
+  memoryCache = entry;
+  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(entry)); } catch (_) { /* ignore */ }
+}
+
+export function clearUserCache() {
+  memoryCache = null;
+  try { sessionStorage.removeItem(CACHE_KEY); } catch (_) { /* ignore */ }
+}
+
+async function fetchProfileRow(userId) {
   const fullSelect = 'id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, suspended_at, suspended_by, suspended_reason, verified_programme_id, verified_academic_year_id, verified_level_id, academic_programmes!profiles_verified_programme_id_fkey(code, name), academic_years!profiles_verified_academic_year_id_fkey(label), academic_levels!profiles_verified_level_id_fkey(code, name), created_at';
   let { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select(fullSelect)
-    .eq('id', user.id)
+    .eq('id', userId)
     .maybeSingle();
   if (profileError) {
     // Compatibility with older schema versions.
     const fallback = await supabase
       .from('profiles')
       .select('id, full_name, registration_number, email, role, account_status, account_status_note, verification_status, verification_reason, verification_requested_at, verified_by, verified_at, verification_note, verified_programme_id, verified_academic_year_id, verified_level_id, created_at')
-      .eq('id', user.id)
+      .eq('id', userId)
       .maybeSingle();
     profile = fallback.data;
     profileError = fallback.error;
@@ -195,7 +232,7 @@ export async function getCurrentUser() {
     const fallback = await supabase
       .from('profiles')
       .select('id, full_name, registration_number, email, role, created_at')
-      .eq('id', user.id)
+      .eq('id', userId)
       .maybeSingle();
     profile = fallback.data;
     profileError = fallback.error;
@@ -203,9 +240,32 @@ export async function getCurrentUser() {
   if (profileError) {
     console.error('Unable to load profile:', profileError.message);
   }
-  if (profile) return profileFromRow(profile);
-  // Fallback when a profile row is missing; fail closed (no privileged access).
-  return {
+  return profile;
+}
+
+// verify: true validates the token with the auth server and bypasses the cache
+// (used for login and protected writes). Normal navigation uses the local session.
+export async function getCurrentUser({ verify = false } = {}) {
+  let user;
+  let token;
+  if (verify) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user) { clearUserCache(); return null; }
+    user = data.user;
+    token = (await supabase.auth.getSession()).data?.session?.access_token || '';
+  } else {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data?.session?.user) { clearUserCache(); return null; }
+    user = data.session.user;
+    token = data.session.access_token || '';
+  }
+
+  const cached = verify ? null : readCache(user.id, token);
+  if (cached?.currentUser) return cached.currentUser;
+
+  const profile = await fetchProfileRow(user.id);
+  const currentUser = profile ? profileFromRow(profile) : {
+    // Fallback when a profile row is missing; fail closed (no privileged access).
     id: user.id,
     fullname: user.user_metadata?.full_name || user.email || 'User',
     regno: user.user_metadata?.registration_number || '',
@@ -233,6 +293,8 @@ export async function getCurrentUser() {
     levelName: '',
     createdAt: user.created_at || null,
   };
+  writeCache(user.id, token, { currentUser });
+  return currentUser;
 }
 
 function humanizeAuthError(error, fallback) {
@@ -296,6 +358,9 @@ export async function loginUser({ email, password }) {
   });
   if (error) return { data: null, error: humanizeAuthError(error, 'Unable to sign in. Please try again.') };
 
+  // signInWithPassword already validated the credentials with the auth server,
+  // so avoid a redundant getUser() round-trip before navigating.
+  clearUserCache();
   const profile = await getCurrentUser();
   if (profile) return { data: profile, error: null };
 
@@ -319,11 +384,12 @@ export async function loginUser({ email, password }) {
 }
 
 export async function logoutUser() {
+  clearUserCache();
   return supabase.auth.signOut();
 }
 
 export async function createLogbookEntry(entry, photoFile = null) {
-  const currentUser = await getCurrentUser();
+  const currentUser = await getCurrentUser({ verify: true });
   if (!currentUser) return { data: null, error: 'Please sign in to submit a logbook.' };
   if (currentUser.role !== 'student') {
     return { data: null, error: 'Only student accounts can create logbook entries.' };
