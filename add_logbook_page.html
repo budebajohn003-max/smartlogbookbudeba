@@ -99,7 +99,7 @@
   </div>
   <noscript><p class="noscript-note">JavaScript is required to submit logbooks.</p></noscript>
   <script type="module">
-    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials, escapeHtml } from './logbook_service.js';
+    import { createLogbookEntry, getCurrentUser, getLandingPage, hasStudentAccess, canStudentViewPortal, logoutUser, getInitials } from './logbook_service.js';
 
     const statusEl = document.getElementById('form-status');
     const locationInput = document.getElementById('location');
@@ -107,6 +107,10 @@
     const imagePreview = document.getElementById('imagePreview');
     const form = document.getElementById('logbookForm');
     const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const dateInput = document.getElementById('date');
+    let accessAllowed = true;
+    let activeReader = null;
 
     function showStatus(message, type = 'info') {
       statusEl.textContent = message;
@@ -114,8 +118,25 @@
     }
     function clearStatus() { statusEl.textContent = ''; statusEl.className = 'status-message'; }
     function setSubmitting(isSubmitting) {
-      submitBtn.disabled = isSubmitting;
+      submitBtn.disabled = isSubmitting || !accessAllowed;
+      resetBtn.disabled = isSubmitting;
       submitBtn.innerHTML = isSubmitting ? '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...' : '<i class="fa-solid fa-paper-plane"></i> Submit logbook';
+    }
+    function setToday() {
+      const now = new Date();
+      const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+      dateInput.value = localDate.toISOString().slice(0, 10);
+    }
+    function clearPhotoPreview() {
+      if (activeReader) {
+        activeReader.onload = null;
+        activeReader.onerror = null;
+        activeReader.abort();
+        activeReader = null;
+      }
+      photoInput.value = '';
+      imagePreview.removeAttribute('src');
+      imagePreview.style.display = 'none';
     }
 
     const currentUser = await getCurrentUser();
@@ -132,14 +153,14 @@
       throw new Error('Student account suspended');
     }
 
-    // Allow pending students to view the page, but block actual submission.
-    if (!hasStudentAccess(currentUser)) {
+    // Pending students can fill and clear the form, but submission stays locked
+    // until verification/activation is approved (also enforced server-side).
+    accessAllowed = hasStudentAccess(currentUser);
+    if (!accessAllowed) {
       const reason = currentUser.verificationReason || currentUser.statusNote || '';
-      showStatus(`Your account can view this page, but you cannot submit official logbooks until an administrator verifies/activates your account.${reason ? ' Comment: ' + reason : ''}`, 'error');
+      showStatus(`You can prepare your entry, but you cannot submit official logbooks until an administrator verifies/activates your account.${reason ? ' Comment: ' + reason : ''}`, 'error');
       submitBtn.disabled = true;
       submitBtn.title = 'Submission locked until verification/activation is approved.';
-      photoInput.disabled = true;
-      ['date','activities','problem','solution'].forEach((id) => { const el = document.getElementById(id); if (el) el.disabled = true; });
     }
 
     document.querySelectorAll('[data-user-name]').forEach((el) => el.textContent = currentUser.fullname || currentUser.email);
@@ -147,8 +168,7 @@
     document.querySelectorAll('[data-user-avatar]').forEach((el) => el.textContent = getInitials(currentUser.fullname || currentUser.email));
     document.getElementById('logoutBtn').addEventListener('click', async (e) => { e.preventDefault(); await logoutUser(); window.location.href = 'index.html'; });
 
-    const dateInput = document.getElementById('date');
-    dateInput.valueAsDate = new Date();
+    setToday();
 
     // Geolocation (non-blocking)
     if ('geolocation' in navigator) {
@@ -170,25 +190,41 @@
     }
 
     photoInput.addEventListener('change', () => {
-      const file = photoInput.files?.[0];
-      if (!file) { imagePreview.style.display = 'none'; imagePreview.src = ''; return; }
+      const file = photoInput.files?.[0] || null;
+      clearPhotoPreview();
+      if (!file) return;
       if (!file.type.startsWith('image/')) { showStatus('Please select a valid image file.', 'error'); photoInput.value = ''; return; }
       if (file.size > 5 * 1024 * 1024) { showStatus('Image must be 5MB or smaller.', 'error'); photoInput.value = ''; return; }
       clearStatus();
       const reader = new FileReader();
-      reader.onload = (ev) => { imagePreview.src = String(ev.target?.result || ''); imagePreview.style.display = 'block'; };
+      activeReader = reader;
+      reader.onload = (ev) => {
+        if (activeReader !== reader) return;
+        activeReader = null;
+        imagePreview.src = String(ev.target?.result || '');
+        imagePreview.style.display = 'block';
+      };
+      reader.onerror = () => {
+        if (activeReader === reader) activeReader = null;
+        photoInput.value = '';
+        clearPhotoPreview();
+        showStatus('Unable to read the selected image. Please choose another file.', 'error');
+      };
       reader.readAsDataURL(file);
     });
 
     form.addEventListener('reset', () => {
       clearStatus();
-      imagePreview.style.display = 'none';
-      imagePreview.src = '';
-      setTimeout(() => { dateInput.valueAsDate = new Date(); }, 0);
+      clearPhotoPreview();
+      setTimeout(setToday, 0);
     });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!accessAllowed) {
+        showStatus('Your account is not verified and approved yet. You cannot submit logbooks.', 'error');
+        return;
+      }
       clearStatus();
       const date = dateInput.value;
       const location = locationInput.value.trim();
@@ -204,9 +240,12 @@
       setSubmitting(true);
       showStatus('Submitting your logbook...', 'info');
       try {
-        await createLogbookEntry({ date, location, activities, problem, solution }, photoFile);
-        showStatus('Logbook submitted successfully. Redirecting...', 'success');
+        const result = await createLogbookEntry({ date, location, activities, problem, solution }, photoFile);
+        if (!result || result.error || !result.data) {
+          throw new Error(result?.error || 'Failed to submit logbook. Please try again.');
+        }
         form.reset();
+        showStatus('Logbook submitted successfully. Redirecting...', 'success');
         setTimeout(() => { window.location.href = 'my_logbooks.html'; }, 900);
       } catch (error) {
         console.error('Logbook submission failed:', error);
